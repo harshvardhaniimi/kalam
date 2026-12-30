@@ -31,10 +31,11 @@ class GlobalHotkeyManager: ObservableObject {
     private let keyCode: UInt32 = 49  // Space key
     private let modifiers: UInt32 = UInt32(cmdKey | shiftKey)  // Cmd+Shift
 
-    /// Fired when the hotkey goes down / comes back up. AppState combines
-    /// the two into tap-to-toggle vs hold-to-talk semantics.
-    var onHotkeyDown: (() -> Void)?
-    var onHotkeyUp: (() -> Void)?
+    /// Fired when the hotkey goes down / comes back up, with the time the key
+    /// moved. AppState combines the two into tap-to-toggle vs hold-to-talk
+    /// semantics.
+    var onHotkeyDown: ((TimeInterval) -> Void)?
+    var onHotkeyUp: ((TimeInterval) -> Void)?
 
     // Static reference for the C callback
     private static var sharedInstance: GlobalHotkeyManager?
@@ -67,14 +68,21 @@ class GlobalHotkeyManager: ObservableObject {
             GetApplicationEventTarget(),
             { (_, event, _) -> OSStatus in
                 let kind = GetEventKind(event)
+                // The key may have moved a while ago: starting the microphone
+                // can block the main thread for longer than a tap. The event
+                // only knows when it was delivered, so ask the system.
+                let time = ProcessInfo.processInfo.systemUptime - CGEventSource.secondsSinceLastEventType(
+                    .combinedSessionState,
+                    eventType: kind == UInt32(kEventHotKeyPressed) ? .keyDown : .keyUp
+                )
                 if kind == UInt32(kEventHotKeyPressed) {
                     logToFile("🎉 Hotkey down")
                     Task { @MainActor in
-                        GlobalHotkeyManager.sharedInstance?.onHotkeyDown?()
+                        GlobalHotkeyManager.sharedInstance?.onHotkeyDown?(time)
                     }
                 } else if kind == UInt32(kEventHotKeyReleased) {
                     Task { @MainActor in
-                        GlobalHotkeyManager.sharedInstance?.onHotkeyUp?()
+                        GlobalHotkeyManager.sharedInstance?.onHotkeyUp?(time)
                     }
                 }
                 return noErr
@@ -152,8 +160,8 @@ import Foundation
 class GlobalHotkeyManager: ObservableObject {
     @Published var isEnabled = false
 
-    var onHotkeyDown: (() -> Void)?
-    var onHotkeyUp: (() -> Void)?
+    var onHotkeyDown: ((TimeInterval) -> Void)?
+    var onHotkeyUp: ((TimeInterval) -> Void)?
 
     init() {
         print("GlobalHotkeyManager disabled (App Store build)")

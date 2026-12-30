@@ -79,6 +79,7 @@ Setup/recovery instructions: `signing/README.md`.
 ## Reliability invariants (learned the hard way — keep them)
 - Never assume the input sample rate; always read it from the tap format.
 - Never append audio samples via `Task { @MainActor }` from the tap.
+- Tell a hotkey tap from a hold by when the key moved (`CGEventSource.secondsSinceLastEventType`), never by when the app got to it, and not by the event's own time, which is its delivery. Starting a microphone can block the main thread for a second (Bluetooth), and a tap then looks like a hold and ends the recording at once.
 - Every error path must produce a user-visible notification.
 - Settings must persist (UserDefaults) — no in-memory-only defaults.
 - Sarvam failures must fall back to local Whisper when a model is installed.

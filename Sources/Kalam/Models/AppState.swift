@@ -229,17 +229,17 @@ class AppState: ObservableObject {
     static let holdToTalkThreshold: TimeInterval = 0.6
 
     private var hotkeyPressStartedRecording = false
-    private var hotkeyPressDownTime: Date?
+    private var hotkeyPressDownTime: TimeInterval = 0
 
     private func setupHotkeyHandler() {
-        hotkeyManager.onHotkeyDown = { [weak self] in
+        hotkeyManager.onHotkeyDown = { [weak self] time in
             Task { @MainActor in
-                await self?.handleHotkeyDown()
+                await self?.handleHotkeyDown(at: time)
             }
         }
-        hotkeyManager.onHotkeyUp = { [weak self] in
+        hotkeyManager.onHotkeyUp = { [weak self] time in
             Task { @MainActor in
-                await self?.handleHotkeyUp()
+                await self?.handleHotkeyUp(at: time)
             }
         }
     }
@@ -301,14 +301,14 @@ class AppState: ObservableObject {
     }
 
     #if !APP_STORE_BUILD
-    private func handleHotkeyDown() async {
+    private func handleHotkeyDown(at time: TimeInterval) async {
         if isRecording {
             // Ignore key-repeat of the press that started this recording
             guard !hotkeyPressStartedRecording else { return }
             await stopRecordingAndTranscribe()
         } else if !isProcessing && !isDownloadingModel {
             hotkeyPressStartedRecording = true
-            hotkeyPressDownTime = Date()
+            hotkeyPressDownTime = time
             await startRecordingWithFeedback()
         } else {
             // Busy transcribing — acknowledge the press so it doesn't feel dead
@@ -316,12 +316,11 @@ class AppState: ObservableObject {
         }
     }
 
-    private func handleHotkeyUp() async {
+    private func handleHotkeyUp(at time: TimeInterval) async {
         defer { hotkeyPressStartedRecording = false }
         guard hotkeyPressStartedRecording,
               isRecording,
-              let downTime = hotkeyPressDownTime,
-              Date().timeIntervalSince(downTime) >= Self.holdToTalkThreshold
+              time - hotkeyPressDownTime >= Self.holdToTalkThreshold
         else { return }
         // Held to talk: release ends the recording
         await stopRecordingAndTranscribe()

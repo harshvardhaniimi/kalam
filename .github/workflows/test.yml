@@ -24,7 +24,9 @@ jobs:
           tinyasr/build-macos.sh
           git status --short tinyasr/macos
           git diff --exit-code --stat tinyasr/macos
-      - name: Test
+      - name: Test the TinyASR engine
+        run: tinyasr/test.sh
+      - name: Test the app
         run: swift test
       - name: Build the app
         run: ./build-app.sh

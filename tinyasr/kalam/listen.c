@@ -1,6 +1,5 @@
 #include "listen.h"
 
-#include <ctype.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -70,6 +69,29 @@ static void free_words(word_list *list) {
     *list = (word_list){0};
 }
 
+/* MARK: characters and numbers
+ *
+ * The C library's own functions follow the system's language. Where decimals
+ * have a comma, strtod reads "1.24" as 1. */
+
+static bool is_digit(char c) { return c >= '0' && c <= '9'; }
+static bool is_upper(char c) { return c >= 'A' && c <= 'Z'; }
+static bool is_lower(char c) { return c >= 'a' && c <= 'z'; }
+
+/* Reads a number as the library writes it, "1.24", and returns the position
+ * after it. */
+static const char *read_number(const char *text, double *out) {
+    const bool negative = *text == '-';
+    double value = 0, place = 1;
+    for (text += negative; is_digit(*text); ++text)
+        value = value * 10 + (*text - '0');
+    if (*text == '.')
+        for (++text; is_digit(*text); ++text)
+            value += (*text - '0') * (place /= 10);
+    *out = negative ? -value : value;
+    return text;
+}
+
 /* MARK: the library's JSON */
 
 /* Copies a JSON string (json is just past its opening quote) and returns the
@@ -108,14 +130,13 @@ static void read_words(const char *json, double offset, word_list *list) {
             list->out_of_memory = true;
             return;
         }
-        char *after;
         if (!strncmp(json, start_key, sizeof start_key - 1)) {
-            item.start = strtod(json + sizeof start_key - 1, &after) + offset;
-            json = after;
+            json = read_number(json + sizeof start_key - 1, &item.start);
+            item.start += offset;
         }
         if (!strncmp(json, end_key, sizeof end_key - 1)) {
-            item.end = strtod(json + sizeof end_key - 1, &after) + offset;
-            json = after;
+            json = read_number(json + sizeof end_key - 1, &item.end);
+            item.end += offset;
         }
         item.joined = !strncmp(json, ",\"join\":true", 12);
         add_word(list, item);
@@ -291,17 +312,16 @@ static bool leaves_open(const char *text) {
     const size_t length = strlen(text);
     if (!length || (length >= 3 && !strcmp(text + length - 3, danda)))
         return false;
-    const unsigned char last = (unsigned char)text[length - 1];
-    return last >= 0x80 || isalnum(last) || last == ',';
+    const char last = text[length - 1];
+    return (unsigned char)last >= 0x80 || is_digit(last) || is_upper(last) || is_lower(last) || last == ',';
 }
 
 /* The library begins every pass with a capital. Where the pass goes on with a
  * sentence, take it back, except in "I", acronyms, and German, whose nouns
  * have one. */
 static void continue_sentence(const char *language, char *text) {
-    if (isupper((unsigned char)text[0]) && strcmp(language, "de")
-        && (islower((unsigned char)text[1]) || (text[0] == 'A' && !text[1])))
-        text[0] = (char)tolower((unsigned char)text[0]);
+    if (is_upper(text[0]) && strcmp(language, "de") && (is_lower(text[1]) || (text[0] == 'A' && !text[1])))
+        text[0] = (char)(text[0] - 'A' + 'a');
 }
 
 static char *write_out(const word_list *list, const char *language) {

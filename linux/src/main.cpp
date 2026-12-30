@@ -24,7 +24,7 @@
 #include "translator.h"
 
 namespace {
-const char *version = "0.2.0";
+const char *version = "0.2.1";
 
 const char *usage =
     "Usage: kalam [command] [--json]\n"

@@ -101,6 +101,7 @@ Telegram's speech recognition library, and the engine code around it that both a
 - `kalam/` is ours, in C: the pack catalogue, language choice, and `listen.c`, which gets every word out of a recording. Fix recognition problems here, once, not in the apps.
 - The Mac app links `macos/CTinyASR.xcframework`, which is committed so that building it takes no Rust. After any change to `upstream/`, rebuild it with `build-macos.sh`; CI fails if it doesn't match.
 - Test with `tinyasr/test.sh`. Measure any change to `listen.c` on real recordings: quiet, cut-off, and long ones are where the library drops speech without an error.
+- Nothing in `kalam/` may follow the system's locale (`strtod`, `ctype.h`). The Linux app runs in the user's, and many write decimals with a comma.
 - Everything must stay Apache 2.0 or MIT. TinyASR was GPL before 29 December 2026, and the `tinyasr` crate on crates.io still is.
 
 ## Linux port (`linux/`)

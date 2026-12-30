@@ -4,6 +4,7 @@
  *     engine_test <packs> <clips>      also transcribes real speech
  *     engine_test --files <id>...      lists what those packs need downloaded
  *     engine_test --unpack <download> <packs> <name> */
+#include <locale.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -214,6 +215,22 @@ static void test_speech(const char *packs, const char *clips) {
     expect(engine, "English, detected", "auto", false, english, (const char *const[]){"police officers", NULL}, NULL);
     expect(engine, "English through the Hindi pack", "hi", false, english,
            (const char *const[]){"police officers", NULL}, NULL);
+
+    /* The Linux app runs in the system's locale. */
+    static const char *const with_a_comma[] = {"de_DE.UTF-8", "fr_FR.UTF-8", "es_ES.UTF-8", "ru_RU.UTF-8"};
+    const char *comma = NULL;
+    for (size_t i = 0; !comma && i < sizeof with_a_comma / sizeof *with_a_comma; ++i)
+        comma = setlocale(LC_ALL, with_a_comma[i]);
+    if (comma) {
+        char *plain = kalam_tinyasr_transcribe(engine, "hi", false, hinglish.samples, hinglish.count, error, sizeof error);
+        setlocale(LC_ALL, "C");
+        char *same = kalam_tinyasr_transcribe(engine, "hi", false, hinglish.samples, hinglish.count, error, sizeof error);
+        check(plain && same && !strcmp(plain, same), "a locale that writes 1,5 changes nothing: \"%s\"", plain ? plain : error);
+        kalam_tinyasr_free_text(plain);
+        kalam_tinyasr_free_text(same);
+    } else {
+        printf("SKIP  no locale here writes 1,5\n");
+    }
 
     /* Audio on which the library alone gives nothing or drops sentences. */
     recording quiet = {malloc(hinglish.count * sizeof(float)), hinglish.count};

@@ -1,5 +1,5 @@
 pkgname=kalam
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc='Speech-to-text dictation for Hindi + English, private by default'
 arch=('x86_64' 'aarch64')

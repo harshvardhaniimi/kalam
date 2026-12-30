@@ -1,0 +1,20 @@
+--- a/Sources/Kalam/Services/AudioCaptureService.swift
++++ b/Sources/Kalam/Services/AudioCaptureService.swift
+@@ -89,6 +89,7 @@
+             throw AudioError.permissionDenied
+         }
+ 
++        Thread.sleep(forTimeInterval: 1.0)
+         // Tear down any previous engine before starting fresh
+         teardownEngine()
+ 
+--- a/Sources/Kalam/Services/NotificationService.swift
++++ b/Sources/Kalam/Services/NotificationService.swift
+@@ -79,6 +79,7 @@
+         // Play error sound
+         NSSound.beep()
+         print("⚠️ \(message)")
++        try? (message + "\n").write(toFile: "/tmp/kalam-error.log", atomically: true, encoding: .utf8)
+ 
+         guard notificationsAuthorized else { return }
+         sendNotification(

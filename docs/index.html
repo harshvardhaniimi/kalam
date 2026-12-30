@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖋️</text></svg>">
+    <title>Kalam - Speech-to-Text for macOS and Linux, Hindi + English</title>
+    <meta name="description" content="A dictation app for macOS and Linux (Omarchy) built for Hindi + English. Telegram's TinyASR or Whisper on your own device for private use, or Sarvam AI for the best Hindi accuracy.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://harshvardhaniimi.github.io/kalam/">
+    <meta property="og:title" content="Telegram's 33 MB speech model now runs in Kalam">
+    <meta property="og:description" content="Offline dictation in Hindi, English, and Hinglish from a 32 MB download, for macOS and Linux. Free and open source.">
+    <meta property="og:image" content="https://harshvardhaniimi.github.io/kalam/assets/social/tinyasr.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Two squares drawn to scale: Whisper Large Turbo at 1.6 GB, and TinyASR's Hindi pack at 32 MB, about a fiftieth of the area">
+    <meta name="twitter:card" content="summary_large_image">
+    <style>
+        :root {
+            --bg: #fafafa;
+            --text: #1a1a1a;
+            --text-secondary: #666;
+            --accent: #8B7FA8;
+            --accent-hover: #7a6e97;
+            --card-bg: #fff;
+            --border: #e5e5e5;
+            --code-bg: #f5f5f5;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1a1a1a;
+                --text: #fafafa;
+                --text-secondary: #999;
+                --accent: #a899c7;
+                --accent-hover: #b9aad8;
+                --card-bg: #2a2a2a;
+                --border: #333;
+                --code-bg: #333;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
+
+        header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(320px, 0.82fr);
+            gap: clamp(32px, 6vw, 76px);
+            align-items: center;
+            margin-bottom: 64px;
+            text-align: left;
+        }
+
+        .icon {
+            font-size: 72px;
+            margin-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 2.75rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .tagline {
+            font-size: 1.35rem;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+        }
+
+        .cta-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--accent);
+            color: white;
+            padding: 16px 32px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+        }
+
+        .download-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(139, 127, 168, 0.35);
+        }
+
+        .version {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .hero-visual {
+            margin: 0;
+        }
+
+        .hero-visual img {
+            display: block;
+            width: 100%;
+            height: auto;
+            filter: drop-shadow(0 24px 34px rgba(63, 53, 88, 0.18));
+        }
+
+        .hero-visual figcaption {
+            margin-top: 10px;
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .section-intro {
+            max-width: 650px;
+            margin: 0 auto 28px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .workflow-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 64px;
+            align-items: start;
+        }
+
+        .screenshot-card,
+        .setup-card {
+            margin: 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .screenshot-card img,
+        .setup-card img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .shot-copy {
+            padding: 18px 20px 20px;
+        }
+
+        .shot-copy strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 1rem;
+        }
+
+        .shot-copy span {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .privacy-note {
+            margin: -46px auto 64px;
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 50px;
+        }
+
+        @media (max-width: 900px) {
+            .features { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .feature {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .feature-icon {
+            font-size: 1.75rem;
+            margin-bottom: 10px;
+        }
+
+        .feature h3 {
+            font-size: 1rem;
+            margin-bottom: 6px;
+        }
+
+        .feature p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .install-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .install-section h2 {
+            font-size: 1.25rem;
+            margin-bottom: 16px;
+        }
+
+        .code-block {
+            display: block;
+            background: var(--code-bg);
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.875rem;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+
+        .install-section ol {
+            padding-left: 20px;
+            margin: 0;
+        }
+
+        .install-section li {
+            margin-bottom: 10px;
+        }
+
+        .install-section a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .permissions a {
+            color: var(--accent);
+        }
+
+        .install-section a:hover {
+            text-decoration: underline;
+        }
+
+        .note {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 12px;
+        }
+
+        .permissions {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+
+        .permissions h2 {
+            font-size: 1.25rem;
+            margin-bottom: 16px;
+        }
+
+        .permissions ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .permissions li {
+            padding: 8px 0;
+            padding-left: 28px;
+            position: relative;
+        }
+
+        .permissions li::before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+        }
+
+        .info-box {
+            background: #e8f4fd;
+            border: 1px solid #b8daef;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-top: 16px;
+            font-size: 0.9rem;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .info-box {
+                background: #1e2a35;
+                border-color: #2a4055;
+            }
+        }
+
+        .hero-news {
+            margin: -16px 0 28px;
+            font-size: 1rem;
+            text-wrap: balance;
+        }
+
+        .hero-news a,
+        .news a {
+            color: inherit;
+            text-decoration-color: var(--accent);
+            text-decoration-thickness: 2px;
+            text-underline-offset: 3px;
+        }
+
+        .news {
+            margin-bottom: 64px;
+            padding: clamp(22px, 4vw, 44px);
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            scroll-margin-top: 20px;
+        }
+
+        .news h2 {
+            max-width: 24em;
+            font-size: clamp(1.45rem, 3.2vw, 2rem);
+            line-height: 1.25;
+            letter-spacing: -0.015em;
+            text-wrap: balance;
+        }
+
+        .news h2 span {
+            white-space: nowrap;
+        }
+
+        .news time {
+            display: block;
+            margin: 8px 0 28px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .news-body {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: clamp(28px, 5vw, 60px);
+        }
+
+        .news-body p + p,
+        .news-sample {
+            margin-top: 16px;
+        }
+
+        .news figcaption,
+        .news-note {
+            margin-top: 10px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .news-sample blockquote {
+            padding: 14px 18px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 1.12rem;
+            line-height: 1.7;
+        }
+
+        /* Both squares are drawn to scale by area: 31.8 MB is 1.96% of 1,624.6 MB,
+           so the small one's side is 14% of the large one's. */
+        .news-scale {
+            max-width: 340px;
+            width: 100%;
+            justify-self: end;
+        }
+
+        .scale {
+            position: relative;
+            aspect-ratio: 1;
+            padding: 16px 18px;
+            background: var(--code-bg);
+            background: color-mix(in srgb, var(--text) 11%, transparent);
+            border-radius: 4px;
+            line-height: 1.4;
+        }
+
+        .scale strong {
+            display: block;
+        }
+
+        .scale-small {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 14%;
+            height: 14%;
+            background: var(--accent);
+            border-radius: 0 4px 0 4px;
+        }
+
+        .scale-small-name {
+            position: absolute;
+            left: calc(14% + 12px);
+            bottom: 7%;
+            transform: translateY(50%);
+            line-height: 1.25;
+        }
+
+        .news h3 {
+            margin: 36px 0 4px;
+            font-size: 1.1rem;
+        }
+
+        .news > p,
+        .news-table {
+            max-width: 46rem;
+        }
+
+        .news-table {
+            overflow-x: auto;
+        }
+
+        .news table {
+            width: 100%;
+            margin-top: 14px;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        .news th,
+        .news td {
+            padding: 10px 0 10px 16px;
+            border-bottom: 1px solid var(--border);
+            text-align: right;
+            vertical-align: bottom;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .news th:first-child {
+            padding-left: 0;
+            text-align: left;
+        }
+
+        .news thead th {
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .news thead span {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            font-weight: 400;
+        }
+
+        .news tbody th {
+            font-weight: 400;
+        }
+
+        .news td:nth-child(2) {
+            font-weight: 700;
+        }
+
+        .news code {
+            padding: 2px 6px;
+            background: var(--code-bg);
+            border-radius: 5px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.86em;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 760px) {
+            .news-body { grid-template-columns: 1fr; }
+            .news-scale { justify-self: start; }
+            .news table { font-size: 0.88rem; }
+            .news th, .news td { padding-left: 10px; }
+        }
+
+        .how-it-works {
+            text-align: center;
+            margin-bottom: 64px;
+        }
+
+        .steps {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .step {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.9rem;
+        }
+
+        .step-arrow {
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+        }
+
+        .setup-section {
+            margin-bottom: 64px;
+        }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .setup-card figcaption {
+            padding: 18px 20px 20px;
+        }
+
+        .setup-card .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            margin-right: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+
+        .setup-card strong {
+            vertical-align: middle;
+        }
+
+        .setup-card p {
+            margin-top: 9px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* One page, two platforms: the switch hides the other one's parts. */
+        [data-os="mac"] .linux-only,
+        [data-os="linux"] .mac-only {
+            display: none !important;
+        }
+
+        .platform-switch {
+            display: inline-flex;
+            gap: 4px;
+            padding: 4px;
+            margin-bottom: 28px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .platform-switch button {
+            font: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: transparent;
+            border: 0;
+            border-radius: 8px;
+            padding: 8px 18px;
+            cursor: pointer;
+        }
+
+        .platform-switch button[aria-pressed="true"] {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .strip-shots {
+            display: grid;
+            gap: 14px;
+            padding: 28px 24px;
+            background: #0e0e10;
+            justify-items: center;
+        }
+
+        .strip-shots img {
+            width: auto;
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px;
+        }
+
+        .install-section ul {
+            padding-left: 20px;
+            margin: 12px 0 0;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 4px;
+        }
+
+        footer {
+            text-align: center;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .tagline { font-size: 1.1rem; }
+            .step-arrow { display: none; }
+            .steps { flex-direction: column; align-items: center; }
+            .features,
+            .workflow-grid,
+            .setup-grid { grid-template-columns: 1fr; }
+            .privacy-note { margin-top: -46px; }
+        }
+
+        @media (max-width: 800px) {
+            header {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .cta-group {
+                justify-content: center;
+            }
+
+            .hero-visual {
+                width: min(100%, 520px);
+                margin: 0 auto;
+            }
+
+            .platform-switch {
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .download-btn {
+                transition: none;
+            }
+
+            .download-btn:hover {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body data-os="mac">
+    <div class="container">
+        <header>
+            <div class="hero-copy">
+                <div class="icon">🖋️</div>
+                <h1>Kalam <span style="color: var(--accent); font-size: 0.6em; font-weight: 500;">कलम</span></h1>
+                <p class="tagline">Speech-to-text for macOS and Linux, built for Hindi + English.<br>Fast, free, and open source.</p>
+                <p class="hero-news">New: <a href="#tinyasr">Telegram's 33&nbsp;MB speech model runs in Kalam</a></p>
+                <div class="platform-switch" role="group" aria-label="Platform">
+                    <button type="button" data-os-choice="mac" aria-pressed="true">macOS</button>
+                    <button type="button" data-os-choice="linux" aria-pressed="false">Linux</button>
+                </div>
+                <div class="cta-group mac-only">
+                    <a href="https://github.com/harshvardhaniimi/kalam/releases/latest/download/Kalam.zip" class="download-btn">
+                        <span>⬇️</span> Download for Mac
+                    </a>
+                    <span class="version">macOS 14.0+ &bull; Apple Silicon</span>
+                </div>
+                <div class="cta-group linux-only">
+                    <a href="#install-linux" class="download-btn">
+                        <span>🐧</span> Install on Omarchy
+                    </a>
+                    <span class="version">Tested only on Omarchy &bull; built from source</span>
+                </div>
+            </div>
+            <figure class="hero-visual mac-only">
+                <img src="assets/screenshots/macos/kalam-ready-file-drop.png" alt="Kalam menu-bar popover ready to transcribe with an audio-file button and drag-to-transcribe instruction" width="944" height="1144">
+                <figcaption>One shortcut away, from any app.</figcaption>
+            </figure>
+            <figure class="hero-visual linux-only">
+                <img src="assets/screenshots/linux/ready.png" alt="Kalam's window on Omarchy, ready to record, with the microphone button and the dictation shortcuts" width="1440" height="1240">
+                <figcaption>One shortcut away, from any app.</figcaption>
+            </figure>
+        </header>
+
+        <article class="news" id="tinyasr" aria-labelledby="tinyasr-title">
+            <h2 id="tinyasr-title">Telegram built a <span>speech-to-text</span> model that fits in 33&nbsp;MB. It now runs in Kalam.</h2>
+            <time datetime="2026-12-30">30 December 2026</time>
+            <div class="news-body">
+                <div>
+                    <p>In December, Telegram released TinyASR: speech recognition that runs entirely on your own device. Its language packs are 30 to 40&nbsp;MB each, about the size of a few photos. The English pack is 33&nbsp;MB, and the Hindi one is 32&nbsp;MB.</p>
+                    <p>That small Hindi pack also understands English and Hinglish, and it writes English words in English letters, the way people type them. Until now, offline Hindi in Kalam meant downloading a 1.6&nbsp;GB Whisper model.</p>
+                    <figure class="news-sample">
+                        <blockquote lang="hi">यह device को हवा में move करके खिलाड़ियों को action और movement control करने की अनुमति देगा.</blockquote>
+                        <figcaption>What Kalam wrote for a recorded sentence, on a computer with no network connection. Recording: <a href="https://huggingface.co/datasets/google/fleurs">FLEURS</a>, CC BY 4.0.</figcaption>
+                    </figure>
+                </div>
+                <figure class="news-scale">
+                    <div class="scale" role="img" aria-label="Two squares drawn to scale. Whisper Large Turbo is 1.6 GB. TinyASR's Hindi pack is 32 MB, about a fiftieth of the area.">
+                        <strong>Whisper Large Turbo</strong>1.6 GB
+                        <span class="scale-small"></span>
+                        <span class="scale-small-name"><strong>TinyASR, Hindi + Hinglish</strong>32 MB</span>
+                    </div>
+                    <figcaption>The two downloads for offline Hindi, drawn to scale.</figcaption>
+                </figure>
+            </div>
+
+            <h3>How good is it?</h3>
+            <p>Words it got wrong out of every 100, next to two Whisper models that Kalam offers. Lower is better.</p>
+            <div class="news-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Speech</th>
+                            <th scope="col">TinyASR <span>32-33 MB</span></th>
+                            <th scope="col">Whisper Base <span>142 MB</span></th>
+                            <th scope="col">Whisper Large Turbo <span>1.6 GB</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">English</th><td>8</td><td>13</td><td>5</td></tr>
+                        <tr><th scope="row">Hindi</th><td>13</td><td>nearly all</td><td>33</td></tr>
+                        <tr><th scope="row">Hinglish</th><td>20</td><td>87</td><td>40</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="news-note">Each model heard the same 100 recordings of each kind: read sentences in English and Hindi, and spoken tutorials in Hinglish. Whisper often writes English words in Devanagari, which counts as wrong here; if either script counts as right, Large Turbo gets about 23 Hinglish words wrong and TinyASR 17. Sarvam AI's cloud engine was not part of this test. <a href="https://github.com/harshvardhaniimi/kalam/blob/main/tinyasr/README.md#how-accurate-it-is">Full results and method</a></p>
+
+            <h3>Try it</h3>
+            <p class="linux-only">Run <code>git pull &amp;&amp; linux/bin/install &amp;&amp; systemctl --user restart kalam</code> in your copy of Kalam. In Settings, choose <strong>TinyASR by Telegram</strong> and download the Hindi + Hinglish pack. New here? <a href="#install-linux">Install Kalam</a> first.</p>
+            <p class="mac-only">It comes with Kalam 2.7 for macOS. <span id="mac-soon">That version isn't out yet; to try it today, <a href="https://github.com/harshvardhaniimi/kalam#option-2-build-from-source">build Kalam from source</a>.</span> In Settings, choose <strong>TinyASR by Telegram</strong> and download the Hindi + Hinglish pack.</p>
+        </article>
+
+        <div class="how-it-works">
+            <h2 class="section-title">How It Works</h2>
+            <div class="steps mac-only">
+                <div class="step">Hold <strong>Cmd+Shift+Space</strong></div>
+                <span class="step-arrow">→</span>
+                <div class="step">Speak Hindi, English, or both</div>
+                <span class="step-arrow">→</span>
+                <div class="step">Release</div>
+                <span class="step-arrow">→</span>
+                <div class="step">Text appears at cursor</div>
+            </div>
+            <p class="note mac-only" style="margin-top: 12px;">Prefer toggling? Tap the hotkey to start, tap again to stop. A floating indicator shows elapsed time while you record.</p>
+            <div class="steps linux-only">
+                <div class="step">Hold <strong>Alt+Right Alt</strong></div>
+                <span class="step-arrow">→</span>
+                <div class="step">Speak Hindi, English, or both</div>
+                <span class="step-arrow">→</span>
+                <div class="step">Release</div>
+                <span class="step-arrow">→</span>
+                <div class="step">Text appears at cursor</div>
+            </div>
+            <p class="note linux-only" style="margin-top: 12px;">Prefer toggling? Press <strong>Alt+Space</strong> to start and again to stop. These are Omarchy's own dictation keys, so you change them in Omarchy's keybindings.</p>
+        </div>
+
+        <section aria-labelledby="workflow-title">
+            <h2 class="section-title" id="workflow-title">A Complete Dictation Loop</h2>
+            <p class="section-intro mac-only">Speak, review the result, and find it again later without leaving the menu bar.</p>
+            <p class="section-intro linux-only">Speak, review the result, and find it again later, all from the keyboard.</p>
+            <div class="workflow-grid linux-only">
+                <figure class="screenshot-card">
+                    <img src="assets/screenshots/linux/transcript.png" alt="Kalam on Omarchy showing a finished Hindi and English transcript with a Copy button" loading="lazy" width="1440" height="1240">
+                    <figcaption class="shot-copy">
+                        <strong>Review and copy</strong>
+                        <span>The latest transcript stays in the window; press C to copy it or Space to record again.</span>
+                    </figcaption>
+                </figure>
+                <figure class="screenshot-card">
+                    <img src="assets/screenshots/linux/history.png" alt="Kalam history on Omarchy filtered by a search phrase, with Copy, Export, and Delete on the matching entry" loading="lazy" width="1440" height="1240">
+                    <figcaption class="shot-copy">
+                        <strong>Search local history</strong>
+                        <span>Press / to search by phrase, then copy an entry or export it as text, Markdown, JSON, or SRT.</span>
+                    </figcaption>
+                </figure>
+            </div>
+            <p class="privacy-note linux-only">The transcript is Sarvam AI's output for a sentence from a <a href="https://commons.wikimedia.org/wiki/File:Hi-Hind-Europiya_bhaashaa_parivaar_part1.ogg" style="color: inherit;">spoken Hindi Wikipedia article</a> (Magicalsaumy, CC BY-SA 3.0).</p>
+            <div class="workflow-grid mac-only">
+                <figure class="screenshot-card">
+                    <img src="assets/screenshots/macos/kalam-transcript-blurred.png" alt="Kalam showing a completed transcript with private text blurred" loading="lazy" width="1100" height="1430">
+                    <figcaption class="shot-copy">
+                        <strong>Review and copy</strong>
+                        <span>Your latest transcript stays ready to copy while you begin the next recording.</span>
+                    </figcaption>
+                </figure>
+                <figure class="screenshot-card">
+                    <img src="assets/screenshots/macos/kalam-history-blurred.png" alt="Kalam searchable transcription history with private text blurred" loading="lazy" width="1137" height="1383">
+                    <figcaption class="shot-copy">
+                        <strong>Search local history</strong>
+                        <span>Find an earlier recording by phrase and check its date and duration.</span>
+                    </figcaption>
+                </figure>
+            </div>
+            <p class="privacy-note mac-only">Transcript content is intentionally blurred in these public screenshots.</p>
+        </section>
+
+        <h2 class="section-title">Features</h2>
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">🇮🇳</div>
+                <h3>22 Indian Languages + English</h3>
+                <p>Optional Sarvam AI engine (Saaras v3) covers Hindi, Tamil, Telugu, Bengali, Marathi, and 17 more, including code-mixed Hinglish. Offline, TinyASR covers 12 of them in packs of 32 to 39 MB.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🔒</div>
+                <h3 class="mac-only">Private by Default</h3>
+                <h3 class="linux-only">Private When You Want It</h3>
+                <p class="mac-only">Local Whisper, the default, and TinyASR both keep your voice on your Mac. The cloud engine is opt-in and clearly labeled.</p>
+                <p class="linux-only">Choose TinyASR or Local Whisper and nothing leaves your machine. Sarvam AI is the default on Linux and is clearly labeled as cloud; your key lives in the keyring.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">⌨️</div>
+                <h3>Tap or Hold</h3>
+                <p class="mac-only">Tap Cmd+Shift+Space to toggle, or hold it like a walkie-talkie. Works from any app.</p>
+                <p class="linux-only">Press Alt+Space to toggle, or hold Alt+Right Alt like a walkie-talkie. Works from any app.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🎯</div>
+                <h3>Auto-Insert</h3>
+                <p>Text appears at your cursor and copies to clipboard. Auto-stops after silence so nothing runs away.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">📖</div>
+                <h3>Personal Dictionary</h3>
+                <p>Teach it names, acronyms, and course codes once — every transcript comes out right.</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">💾</div>
+                <h3>History &amp; Files</h3>
+                <p class="mac-only">Drop WAV, MP3, M4A, AAC, AIFF, CAF, FLAC, Ogg/Opus, MP4, or QuickTime files onto the menu bar icon. Kalam extracts the audio, uses your selected engine, copies the result, and saves it in searchable History.</p>
+                <p class="linux-only">Drop an audio or video file on the window, or run <code>kalam transcribe file.mp3</code> in a terminal. Kalam extracts the audio, uses your selected engine, and saves the result in searchable History.</p>
+            </div>
+        </div>
+
+        <section class="setup-section linux-only" id="first-setup-linux" aria-labelledby="setup-title-linux">
+            <h2 class="section-title" id="setup-title-linux">Set Up Kalam Once</h2>
+            <p class="section-intro">Add a Sarvam key or download a TinyASR language pack, then dictate from anywhere. Kalam sits in the Omarchy bar and shows what it is doing.</p>
+            <div class="setup-grid">
+                <figure class="setup-card">
+                    <img src="assets/screenshots/linux/settings.png" alt="Kalam settings on Omarchy with Sarvam AI selected, TinyASR and Local Whisper below it, a saved API key, and the TinyASR language packs" loading="lazy" width="1440" height="2000">
+                    <figcaption>
+                        <span class="step-number">1</span><strong>Choose your engine</strong>
+                        <p>Sarvam AI is the default engine; paste a free key from dashboard.sarvam.ai. To stay offline, choose TinyASR and download the 32 MB Hindi + Hinglish pack. Packs and Whisper models download only when you ask.</p>
+                    </figcaption>
+                </figure>
+                <figure class="setup-card">
+                    <div class="strip-shots">
+                        <img src="assets/screenshots/linux/bar-idle.png" alt="The Omarchy bar with Kalam's pen icon beside the other status icons" loading="lazy" width="420" height="34">
+                        <img src="assets/screenshots/linux/bar-recording.png" alt="The same bar while recording, with the pen icon in the bar's active colour" loading="lazy" width="420" height="34">
+                        <img src="assets/screenshots/linux/pill.png" alt="Kalam's floating recording pill showing a red dot, a two-second timer, and a voice level strip" loading="lazy" width="190" height="44">
+                    </div>
+                    <figcaption>
+                        <span class="step-number">2</span><strong>Watch the bar</strong>
+                        <p>The pen in the Omarchy bar changes colour while recording, and a pill at the bottom of the screen shows the timer and your voice level. Click the pen to open Kalam; right-click it to dictate.</p>
+                    </figcaption>
+                    <img src="assets/screenshots/linux/shortcuts.png" alt="Kalam's shortcut list on Omarchy" loading="lazy" width="1440" height="1240">
+                    <figcaption>
+                        <span class="step-number">3</span><strong>Stay on the keyboard</strong>
+                        <p>Every action has a key. Press ? in the window to see them all.</p>
+                    </figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="setup-section mac-only" id="first-setup" aria-labelledby="setup-title">
+            <h2 class="section-title" id="setup-title">Set Up Kalam Once</h2>
+            <p class="section-intro">Choose how Kalam transcribes, keep a local fallback ready, and make the shortcut available whenever you need it.</p>
+            <div class="setup-grid">
+                <figure class="setup-card">
+                    <img src="assets/screenshots/macos/kalam-transcription-engine.png" alt="Kalam settings with TinyASR by Telegram selected as the transcription engine" loading="lazy" width="1144" height="1144">
+                    <figcaption>
+                        <span class="step-number">1</span><strong>Choose your engine</strong>
+                        <p>Stay offline with TinyASR (new in version 2.7) or local Whisper, or add a Sarvam API key to use its cloud engine.</p>
+                    </figcaption>
+                </figure>
+                <figure class="setup-card">
+                    <img src="assets/screenshots/macos/kalam-language-packs.png" alt="Kalam settings with the Hindi + Hinglish language pack installed and the English pack ready to download" loading="lazy" width="1144" height="1144">
+                    <figcaption>
+                        <span class="step-number">2</span><strong>Download what it needs</strong>
+                        <p>TinyASR's Hindi + Hinglish pack is 32 MB and also steps in when Sarvam can't be reached. Whisper models are listed below the packs, from 75 MB to 3.1 GB.</p>
+                    </figcaption>
+                </figure>
+                <figure class="setup-card">
+                    <img src="assets/screenshots/macos/kalam-settings-general.png" alt="Kalam general settings for launch at login and the global hotkey" loading="lazy" width="1144" height="1144">
+                    <figcaption>
+                        <span class="step-number">3</span><strong>Keep Kalam ready</strong>
+                        <p>Start Kalam at login and leave the global hotkey enabled for dictation from any app.</p>
+                    </figcaption>
+                </figure>
+                <figure class="setup-card">
+                    <img src="assets/screenshots/macos/kalam-personal-dictionary.png" alt="Kalam personal dictionary settings and app information" loading="lazy" width="1144" height="1144">
+                    <figcaption>
+                        <span class="step-number">4</span><strong>Teach it your vocabulary</strong>
+                        <p>Add names, acronyms, and specialist terms once so future transcripts use the right spelling.</p>
+                    </figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <div class="install-section linux-only" id="install-linux">
+            <h2>Install on Omarchy</h2>
+            <p>Kalam for Linux is built from source as an Arch package. Run this in a terminal:</p>
+            <code class="code-block">git clone https://github.com/harshvardhaniimi/kalam.git &amp;&amp; cd kalam &amp;&amp; linux/bin/install</code>
+            <p>Then make Kalam your dictation keys and add it to the bar:</p>
+            <code class="code-block">omarchy-install-dictation-kalam</code>
+            <p class="note">To update, run <code>git pull &amp;&amp; linux/bin/install &amp;&amp; systemctl --user restart kalam</code> in the same folder. Your settings, key, language packs, and History are kept.</p>
+        </div>
+
+        <div class="permissions linux-only">
+            <h2>What It Needs</h2>
+            <ul>
+                <li><strong>Omarchy</strong> (Arch Linux with Hyprland) — the Linux version has only been tested on Omarchy<br>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">The package pulls in Qt 6, wtype, wl-clipboard, and ffmpeg, and Rust to build TinyASR</span></li>
+                <li><strong>A Sarvam API key</strong> — free at <a href="https://dashboard.sarvam.ai">dashboard.sarvam.ai</a><br>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">Paste it in Settings; it is stored in your keyring</span></li>
+                <li><strong>Or a TinyASR language pack</strong> — 32 MB for Hindi + Hinglish, downloaded in Settings<br>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">Works offline, and also serves as a fallback when Sarvam can't be reached</span></li>
+                <li><strong>whisper-cpp</strong> (optional) — only for the Local Whisper engine</li>
+            </ul>
+            <div class="info-box">
+                <strong>No permission prompts.</strong> Linux has no Accessibility or Microphone dialogs to click through; Kalam uses your default microphone, or the one you pick in Settings.
+            </div>
+        </div>
+
+        <div class="install-section linux-only" style="text-align: center;">
+            <h2>Uninstall</h2>
+            <p>To stop using Kalam and remove it:</p>
+            <code class="code-block">omarchy-remove-dictation-kalam &amp;&amp; sudo pacman -Rns kalam</code>
+        </div>
+
+        <div class="install-section mac-only">
+            <h2>Quick Install</h2>
+            <p>Run this in Terminal:</p>
+            <code class="code-block">curl -sL https://raw.githubusercontent.com/harshvardhaniimi/kalam/main/install.sh | bash</code>
+            <p class="note">Run the same command again to update to the latest release. Your settings, models, and History are preserved.</p>
+            <p class="note">After the first installation, right-click the app in Applications → "Open" once.</p>
+        </div>
+
+        <div class="install-section mac-only">
+            <h2>Manual Install</h2>
+            <ol>
+                <li><a href="https://github.com/harshvardhaniimi/kalam/releases/latest/download/Kalam.zip">Download Kalam.zip</a> and extract it</li>
+                <li>Move <strong>Kalam.app</strong> to Applications</li>
+                <li>Open Terminal and run: <code>xattr -cr /Applications/Kalam.app</code></li>
+                <li>Right-click the app → "Open"</li>
+            </ol>
+            <div class="info-box">
+                <strong>Why the Terminal step?</strong> macOS quarantines downloaded apps. This removes the quarantine flag—safe for open-source apps you trust.
+            </div>
+        </div>
+
+        <div class="permissions mac-only">
+            <h2>Permissions Needed</h2>
+            <ul>
+                <li><strong>Microphone</strong> — For recording audio<br>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">Prompted on first recording</span></li>
+                <li><strong>Accessibility</strong> (optional) — For auto-inserting text at cursor<br>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">System Settings → Privacy &amp; Security → Accessibility</span></li>
+            </ul>
+            <div class="info-box">
+                <strong>Good news!</strong> The global hotkey (Cmd+Shift+Space) works without any special permissions, and you only grant Microphone/Accessibility once — grants persist across app updates.
+            </div>
+            <div class="info-box" style="margin-top: 12px;">
+                <strong>Dictating in Hindi?</strong> Get a free API key at <a href="https://dashboard.sarvam.ai">dashboard.sarvam.ai</a>, paste it in Settings → Transcription Engine, and pick Sarvam AI. To stay offline, pick TinyASR (version 2.7 or later) and download its Hindi + Hinglish pack, or use Whisper with the Large Turbo model.
+            </div>
+        </div>
+
+        <div class="install-section mac-only" style="text-align: center;">
+            <h2>Uninstall</h2>
+            <p>To completely remove Kalam:</p>
+            <code class="code-block">curl -sL https://raw.githubusercontent.com/harshvardhaniimi/kalam/main/uninstall.sh | bash</code>
+        </div>
+
+        <div class="permissions" style="text-align: center;">
+            <h2>Feedback Welcome!</h2>
+            <p>This app was <strong>entirely vibe coded</strong> with <a href="https://claude.ai/code">Claude Code</a>.</p>
+            <p style="margin-top: 12px;">Found a bug? Have a feature idea? <a href="https://github.com/harshvardhaniimi/kalam/issues">Open an issue</a> or submit a PR!</p>
+        </div>
+
+        <footer>
+            <p>
+                Created with <a href="https://claude.ai/code">Claude Code</a> by <a href="https://harsh17.in"><strong>Dr. Harshvardhan</strong></a> &bull; <a href="mailto:hello@harsh17.in">hello@harsh17.in</a>
+            </p>
+            <p style="margin-top: 8px;">
+                Open source on <a href="https://github.com/harshvardhaniimi/kalam">GitHub</a> &bull; MIT License
+            </p>
+            <p style="margin-top: 8px;">
+                Not affiliated with Telegram, OpenAI, or Sarvam AI.
+            </p>
+        </footer>
+    </div>
+    <script>
+        // Kalam 2.7 is the first Mac version with TinyASR. Once it is
+        // released, the note that it isn't out yet goes away by itself.
+        fetch('https://api.github.com/repos/harshvardhaniimi/kalam/releases/latest')
+            .then(function (response) { return response.json(); })
+            .then(function (release) {
+                var version = /^v?(\d+)\.(\d+)/.exec(release.tag_name);
+                if (version && (+version[1] > 2 || (+version[1] === 2 && +version[2] >= 7))) {
+                    document.getElementById('mac-soon').hidden = true;
+                }
+            })
+            .catch(function () {});
+
+        // Show one platform's parts. The address (#linux or #macos) wins,
+        // then the visitor's own system; macOS is the default.
+        (function () {
+            var buttons = document.querySelectorAll('[data-os-choice]');
+            function show(os) {
+                document.body.setAttribute('data-os', os);
+                buttons.forEach(function (button) {
+                    button.setAttribute('aria-pressed', String(button.getAttribute('data-os-choice') === os));
+                });
+            }
+            var hash = location.hash.toLowerCase();
+            var linux = hash === '#linux' || hash === '#install-linux'
+                || (hash !== '#macos' && /linux|x11/i.test(navigator.userAgent) && !/android/i.test(navigator.userAgent));
+            show(linux ? 'linux' : 'mac');
+            buttons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var os = button.getAttribute('data-os-choice');
+                    show(os);
+                    history.replaceState(null, '', os === 'linux' ? '#linux' : '#macos');
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

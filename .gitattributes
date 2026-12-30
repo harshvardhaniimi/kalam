@@ -1,0 +1,2 @@
+# Telegram's library; keep it out of GitHub's language statistics
+tinyasr/upstream/** linguist-vendored

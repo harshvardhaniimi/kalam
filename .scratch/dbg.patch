@@ -1,0 +1,100 @@
+--- a/Sources/Kalam/Models/AppState.swift
++++ b/Sources/Kalam/Models/AppState.swift
+@@ -239,6 +239,7 @@
+         // unplugged), the engine stops delivering audio. End the recording
+         // gracefully with whatever was captured instead of failing silently.
+         audioService.onRecordingInterrupted = { [weak self] in
++            dbg("AUDIO CONFIGURATION CHANGED")
+             Task { @MainActor in
+                 await self?.endRecordingAutomatically(because: "Audio device changed — recording stopped.")
+             }
+@@ -386,6 +387,8 @@
+ 
+     #if !APP_STORE_BUILD
+     private func handleHotkeyDown(at time: TimeInterval) async {
++        dbg("handle down: recording=\(isRecording) processing=\(isProcessing) downloading=\(isDownloadingModel)")
++        defer { dbg("handled down: recording=\(isRecording)") }
+         if isRecording {
+             // Ignore key-repeat of the press that started this recording
+             guard !hotkeyPressStartedRecording else { return }
+@@ -401,6 +404,7 @@
+     }
+ 
+     private func handleHotkeyUp(at time: TimeInterval) async {
++        dbg("handle up: recording=\(isRecording) started=\(hotkeyPressStartedRecording) held=\(time - hotkeyPressDownTime)")
+         defer { hotkeyPressStartedRecording = false }
+         guard hotkeyPressStartedRecording,
+               isRecording,
+@@ -442,6 +446,7 @@
+     }
+ 
+     func startRecordingWithFeedback() async {
++        dbg("startRecordingWithFeedback"); defer { dbg("started: \(isRecording)") }
+         do {
+             guard canTranscribe else {
+                 notificationService.showError("No transcription engine ready — download a language pack or model in Settings, or add your Sarvam API key.")
+@@ -463,6 +468,7 @@
+     }
+ 
+     func stopRecording() async {
++        dbg("stopRecording (button or automatic)")
+         // Hide recording indicator
+         RecordingIndicatorWindow.shared.hide()
+ 
+@@ -499,6 +505,7 @@
+     }
+ 
+     func stopRecordingAndTranscribe() async {
++        dbg("stopRecordingAndTranscribe")
+         // Hide recording indicator
+         RecordingIndicatorWindow.shared.hide()
+ 
+--- a/Sources/Kalam/Services/AudioCaptureService.swift
++++ b/Sources/Kalam/Services/AudioCaptureService.swift
+@@ -97,6 +97,7 @@
+         let input = engine.inputNode
+ 
+         let recordingFormat = input.outputFormat(forBus: 0)
++        dbg("input format \(recordingFormat.sampleRate) Hz, \(recordingFormat.channelCount) channels")
+ 
+         // A 0 Hz / 0-channel format means there is no usable input device
+         // (or the microphone permission was just revoked). Installing a tap
+@@ -200,6 +201,7 @@
+         audioLevel = 0.0
+ 
+         let captured = accumulator.drain()
++        dbg("captured \(captured.count) samples at \(captureSampleRate) Hz, loudest \(captured.map(abs).max() ?? 0)")
+         guard !captured.isEmpty, captureSampleRate > 0 else { return nil }
+ 
+         return resampleToWhisperRate(captured, from: captureSampleRate)
+--- a/Sources/Kalam/Services/GlobalHotkeyManager.swift
++++ b/Sources/Kalam/Services/GlobalHotkeyManager.swift
+@@ -2,6 +2,10 @@
+ import Cocoa
+ import Carbon
+ 
++func dbg(_ m: String) {
++    let line = String(format: "%.3f ", ProcessInfo.processInfo.systemUptime) + m + "\n"
++    if let h = FileHandle(forWritingAtPath: "/tmp/kalam-dbg.log") { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() }
++}
+ // Simple file logger for debugging
+ private func logToFile(_ message: String) {
+     let logPath = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("kalam-hotkey.log")
+@@ -70,6 +74,7 @@
+             { (_, event, _) -> OSStatus in
+                 let kind = GetEventKind(event)
+                 let time = GetEventTime(event)
++                dbg("callback \(kind == UInt32(kEventHotKeyPressed) ? "down" : "up") event=\(time) now=\(GetCurrentEventTime())")
+                 if kind == UInt32(kEventHotKeyPressed) {
+                     logToFile("🎉 Hotkey down")
+                     Task { @MainActor in
+--- a/Sources/Kalam/Services/NotificationService.swift
++++ b/Sources/Kalam/Services/NotificationService.swift
+@@ -76,6 +76,7 @@
+     }
+ 
+     func showError(_ message: String) {
++        dbg("showError: \(message)")
+         // Play error sound
+         NSSound.beep()
+         print("⚠️ \(message)")

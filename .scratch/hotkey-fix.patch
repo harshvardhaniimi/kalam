@@ -1,0 +1,110 @@
+--- a/Sources/Kalam/Services/GlobalHotkeyManager.swift
++++ b/Sources/Kalam/Services/GlobalHotkeyManager.swift
+@@ -31,10 +31,11 @@
+     private let keyCode: UInt32 = 49  // Space key
+     private let modifiers: UInt32 = UInt32(cmdKey | shiftKey)  // Cmd+Shift
+ 
+-    /// Fired when the hotkey goes down / comes back up. AppState combines
+-    /// the two into tap-to-toggle vs hold-to-talk semantics.
+-    var onHotkeyDown: (() -> Void)?
+-    var onHotkeyUp: (() -> Void)?
++    /// Fired when the hotkey goes down / comes back up, with the time the key
++    /// moved. AppState combines the two into tap-to-toggle vs hold-to-talk
++    /// semantics.
++    var onHotkeyDown: ((TimeInterval) -> Void)?
++    var onHotkeyUp: ((TimeInterval) -> Void)?
+ 
+     // Static reference for the C callback
+     private static var sharedInstance: GlobalHotkeyManager?
+@@ -67,14 +68,21 @@
+             GetApplicationEventTarget(),
+             { (_, event, _) -> OSStatus in
+                 let kind = GetEventKind(event)
++                // The key may have moved a while ago: starting the microphone
++                // can block the main thread for longer than a tap. The event
++                // only knows when it was delivered, so ask the system.
++                let time = ProcessInfo.processInfo.systemUptime - CGEventSource.secondsSinceLastEventType(
++                    .combinedSessionState,
++                    eventType: kind == UInt32(kEventHotKeyPressed) ? .keyDown : .keyUp
++                )
+                 if kind == UInt32(kEventHotKeyPressed) {
+                     logToFile("🎉 Hotkey down")
+                     Task { @MainActor in
+-                        GlobalHotkeyManager.sharedInstance?.onHotkeyDown?()
++                        GlobalHotkeyManager.sharedInstance?.onHotkeyDown?(time)
+                     }
+                 } else if kind == UInt32(kEventHotKeyReleased) {
+                     Task { @MainActor in
+-                        GlobalHotkeyManager.sharedInstance?.onHotkeyUp?()
++                        GlobalHotkeyManager.sharedInstance?.onHotkeyUp?(time)
+                     }
+                 }
+                 return noErr
+@@ -152,8 +160,8 @@
+ class GlobalHotkeyManager: ObservableObject {
+     @Published var isEnabled = false
+ 
+-    var onHotkeyDown: (() -> Void)?
+-    var onHotkeyUp: (() -> Void)?
++    var onHotkeyDown: ((TimeInterval) -> Void)?
++    var onHotkeyUp: ((TimeInterval) -> Void)?
+ 
+     init() {
+         print("GlobalHotkeyManager disabled (App Store build)")
+--- a/Sources/Kalam/Models/AppState.swift
++++ b/Sources/Kalam/Models/AppState.swift
+@@ -306,17 +306,17 @@
+     static let holdToTalkThreshold: TimeInterval = 0.6
+ 
+     private var hotkeyPressStartedRecording = false
+-    private var hotkeyPressDownTime: Date?
++    private var hotkeyPressDownTime: TimeInterval = 0
+ 
+     private func setupHotkeyHandler() {
+-        hotkeyManager.onHotkeyDown = { [weak self] in
++        hotkeyManager.onHotkeyDown = { [weak self] time in
+             Task { @MainActor in
+-                await self?.handleHotkeyDown()
++                await self?.handleHotkeyDown(at: time)
+             }
+         }
+-        hotkeyManager.onHotkeyUp = { [weak self] in
++        hotkeyManager.onHotkeyUp = { [weak self] time in
+             Task { @MainActor in
+-                await self?.handleHotkeyUp()
++                await self?.handleHotkeyUp(at: time)
+             }
+         }
+     }
+@@ -385,14 +385,14 @@
+     }
+ 
+     #if !APP_STORE_BUILD
+-    private func handleHotkeyDown() async {
++    private func handleHotkeyDown(at time: TimeInterval) async {
+         if isRecording {
+             // Ignore key-repeat of the press that started this recording
+             guard !hotkeyPressStartedRecording else { return }
+             await stopRecordingAndTranscribe()
+         } else if !isProcessing && !isDownloadingModel {
+             hotkeyPressStartedRecording = true
+-            hotkeyPressDownTime = Date()
++            hotkeyPressDownTime = time
+             await startRecordingWithFeedback()
+         } else {
+             // Busy transcribing — acknowledge the press so it doesn't feel dead
+@@ -400,12 +400,11 @@
+         }
+     }
+ 
+-    private func handleHotkeyUp() async {
++    private func handleHotkeyUp(at time: TimeInterval) async {
+         defer { hotkeyPressStartedRecording = false }
+         guard hotkeyPressStartedRecording,
+               isRecording,
+-              let downTime = hotkeyPressDownTime,
+-              Date().timeIntervalSince(downTime) >= Self.holdToTalkThreshold
++              time - hotkeyPressDownTime >= Self.holdToTalkThreshold
+         else { return }
+         // Held to talk: release ends the recording
+         await stopRecordingAndTranscribe()

@@ -1,0 +1,73 @@
+# Xcode
+.DS_Store
+.Rhistory
+*.swp
+*~.nib
+*.xcworkspace
+!default.xcworkspace
+xcuserdata/
+*.xccheckout
+*.moved-aside
+DerivedData/
+*.hmap
+*.ipa
+*.xcuserstate
+project.xcworkspace/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+
+# CocoaPods
+Pods/
+
+# Carthage
+Carthage/
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Code coverage
+*.gcda
+*.gcno
+*.profdata
+
+# Build files
+build/
+Build/
+Kalam.app/
+*.zip
+
+# whisper.cpp clone and generated sources
+whisper.cpp/
+Sources/WhisperCpp/src/
+Sources/WhisperCpp/include/
+
+# Backup files
+*.bak
+
+# Temporary files
+*.tmp
+.cache/
+
+# Application Support (models stored here)
+# Don't commit large model files
+*.bin
+
+# IDE
+.vscode/
+.idea/
+*.sublime-*
+
+# Claude Code
+CLAUDE.md
+.claude/
+claude-code-apple-skills/
+
+# The lock file Cargo writes for TinyASR, which has no dependencies
+tinyasr/upstream/Cargo.lock

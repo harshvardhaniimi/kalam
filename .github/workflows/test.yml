@@ -1,0 +1,53 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# KALAM_FULL_TESTS also downloads a TinyASR language pack from Hugging Face
+# and transcribes the two recordings in tinyasr/tests.
+env:
+  KALAM_FULL_TESTS: 1
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: The prebuilt TinyASR library matches its source
+        run: |
+          tinyasr/build-macos.sh
+          git status --short tinyasr/macos
+          git diff --exit-code --stat tinyasr/macos
+      - name: Test the TinyASR engine
+        run: tinyasr/test.sh
+      - name: Test the app
+        run: swift test
+      - name: Build the app
+        run: ./build-app.sh
+
+  linux:
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    timeout-minutes: 45
+    steps:
+      - name: Install what the build needs
+        run: >
+          pacman -Syu --noconfirm --needed base-devel git rust qt6-base qt6-declarative qt6-multimedia
+          qt6-wayland layer-shell-qt ffmpeg wl-clipboard wtype libsecret pipewire zlib
+      - uses: actions/checkout@v6
+      - name: Test the TinyASR engine
+        run: tinyasr/test.sh
+      - name: Test the app
+        run: linux/bin/test
+      - name: Build the package
+        run: |
+          useradd -m builder
+          chown -R builder .
+          cd linux/pkgbuild
+          runuser -u builder -- makepkg -f --nodeps

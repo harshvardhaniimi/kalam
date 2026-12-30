@@ -2,6 +2,7 @@
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+"$ROOT/../tinyasr/build.sh"
 mkdir -p "$ROOT/build/tests"
 cd "$ROOT/build/tests"
 

@@ -8,7 +8,7 @@ Item {
     Material.roundedScale: theme.radius
 
     readonly property var downloading: {
-        for (const model of backend.models)
+        for (const model of backend.models.concat(backend.packs))
             if (model.downloading) return model
         return null
     }
@@ -148,7 +148,8 @@ Item {
             Label {
                 color: win.muted
                 font.pixelSize: 12
-                text: backend.engine === "sarvam" ? qsTr("Sarvam AI") : qsTr("Local Whisper")
+                text: backend.engine === "sarvam" ? qsTr("Sarvam AI")
+                    : backend.engine === "tinyasr" ? qsTr("TinyASR") : qsTr("Local Whisper")
             }
         }
     }

@@ -26,14 +26,21 @@ class AppState: ObservableObject {
         didSet { UserDefaults.standard.set(selectedModel.rawValue, forKey: "settings.model") }
     }
     @Published var selectedLanguage: String {
-        didSet { UserDefaults.standard.set(selectedLanguage, forKey: "settings.language") }
+        didSet {
+            UserDefaults.standard.set(selectedLanguage, forKey: "settings.language")
+            // Another language can mean another TinyASR pack
+            prepareEngine()
+        }
     }
     @Published var selectedAudioDevice: String?
     @Published var globalHotkeyEnabled: Bool {
         didSet { UserDefaults.standard.set(globalHotkeyEnabled, forKey: "settings.hotkeyEnabled") }
     }
     @Published var transcriptionEngine: TranscriptionEngine {
-        didSet { UserDefaults.standard.set(transcriptionEngine.rawValue, forKey: "settings.engine") }
+        didSet {
+            UserDefaults.standard.set(transcriptionEngine.rawValue, forKey: "settings.engine")
+            prepareEngine()
+        }
     }
     @Published var sarvamAPIKey: String {
         didSet {
@@ -65,6 +72,8 @@ class AppState: ObservableObject {
     let hotkeyManager: GlobalHotkeyManager
     let notificationService: NotificationService
     let sarvamService = SarvamService()
+    let packManager: TinyASRPackManager
+    let tinyASRService: TinyASRService
     let textInsertionService = TextInsertionService.shared
 
     private var cancellables = Set<AnyCancellable>()
@@ -100,6 +109,9 @@ class AppState: ObservableObject {
         self.audioService = AudioCaptureService()
         self.whisperService = WhisperService()
         self.modelManager = ModelManager()
+        let packManager = TinyASRPackManager()
+        self.packManager = packManager
+        self.tinyASRService = TinyASRService(directory: packManager.directory)
         self.historyManager = HistoryManager()
         self.hotkeyManager = GlobalHotkeyManager()
         self.notificationService = NotificationService.shared
@@ -114,37 +126,102 @@ class AppState: ObservableObject {
     /// True when at least one engine is ready to produce a transcript.
     var canTranscribe: Bool {
         (transcriptionEngine == .sarvam && !sarvamAPIKey.trimmingCharacters(in: .whitespaces).isEmpty)
+            || (transcriptionEngine != .local && packManager.covers(selectedLanguage))
             || modelManager.isModelInstalled(selectedModel)
     }
 
-    /// Route transcription through the selected engine. If Sarvam fails
-    /// (offline, bad key, API error) and a local model is available, fall
-    /// back to it so a network blip never eats a recording.
+    /// Transcribe with the selected engine and apply the personal dictionary.
     private func performTranscription(audioSamples: [Float]) async throws -> String {
-        if transcriptionEngine == .sarvam {
+        applyDictionary(try await transcribe(audioSamples: audioSamples))
+    }
+
+    /// Route audio through the selected engine. If Sarvam fails (offline, bad
+    /// key, API error) and an offline engine is ready, fall back to it so a
+    /// network blip never eats a recording. TinyASR goes first: whoever has a
+    /// language pack downloaded it for this, and it handles Hinglish far
+    /// better than the small Whisper models.
+    private func transcribe(audioSamples: [Float]) async throws -> String {
+        let packIsReady = packManager.covers(selectedLanguage)
+        let whisperIsReady = modelManager.isModelInstalled(selectedModel)
+
+        switch transcriptionEngine {
+        case .local:
+            break
+        case .tinyASR:
+            if packIsReady {
+                return try await transcribeWithTinyASR(audioSamples)
+            }
+            let problem: TinyASRError = packManager.pack(for: selectedLanguage)
+                .map { .packNeeded($0.name) } ?? .languageNotAvailable
+            guard whisperIsReady else { throw problem }
+            notificationService.showError("\(problem.localizedDescription) Falling back to local Whisper.")
+        case .sarvam:
             do {
-                let text = try await sarvamService.transcribe(
+                return try await sarvamService.transcribe(
                     audioSamples: audioSamples,
                     apiKey: sarvamAPIKey,
                     mode: sarvamMode
                 )
-                return applyDictionary(text)
             } catch {
-                guard modelManager.isModelInstalled(selectedModel) else { throw error }
-                notificationService.showError("\(error.localizedDescription) Falling back to local Whisper.")
+                guard packIsReady || whisperIsReady else { throw error }
+                let fallback = packIsReady ? "TinyASR" : "local Whisper"
+                notificationService.showError("\(error.localizedDescription) Falling back to \(fallback).")
+                if packIsReady {
+                    return try await transcribeWithTinyASR(audioSamples)
+                }
             }
         }
 
-        guard modelManager.isModelInstalled(selectedModel) else {
+        guard whisperIsReady else {
             throw TranscriptionError.modelNotFound
         }
-        let text = try await whisperService.transcribe(
+        return try await whisperService.transcribe(
             audioSamples: audioSamples,
             model: selectedModel,
             modelPath: modelManager.getModelPath(selectedModel),
             language: selectedLanguage == "auto" ? nil : selectedLanguage
         )
-        return applyDictionary(text)
+    }
+
+    private func transcribeWithTinyASR(_ audioSamples: [Float]) async throws -> String {
+        try await tinyASRService.transcribe(
+            audioSamples: audioSamples,
+            language: selectedLanguage,
+            mode: sarvamMode
+        )
+    }
+
+    /// With TinyASR selected, load its pack ahead of the first dictation and
+    /// give back Whisper's memory; otherwise give back the pack's. As a
+    /// fallback, either one loads on demand.
+    private func prepareEngine() {
+        guard transcriptionEngine == .tinyASR, packManager.covers(selectedLanguage) else {
+            tinyASRService.unload()
+            return
+        }
+        tinyASRService.warm(language: selectedLanguage)
+        if whisperService.isModelLoaded && !isProcessing {
+            Task { await whisperService.unloadModel() }
+        }
+    }
+
+    func downloadPack(_ pack: TinyASRPack) async {
+        do {
+            try await packManager.download(pack)
+            prepareEngine()
+        } catch {
+            notificationService.showError("Could not download the \(pack.name) language pack: \(error.localizedDescription)")
+        }
+    }
+
+    func deletePack(_ pack: TinyASRPack) {
+        tinyASRService.unload()
+        do {
+            try packManager.delete(pack)
+        } catch {
+            notificationService.showError("Could not delete the \(pack.name) language pack: \(error.localizedDescription)")
+        }
+        prepareEngine()
     }
 
     private func setupBindings() {
@@ -258,8 +335,15 @@ class AppState: ObservableObject {
         }
         #endif
 
+        // TinyASR needs no Whisper model: load its pack and leave Whisper for
+        // when it is asked for
+        let usesTinyASR = transcriptionEngine == .tinyASR && packManager.covers(selectedLanguage)
+        if usesTinyASR {
+            prepareEngine()
+        }
+
         // Auto-download default model if not installed
-        if !modelManager.isModelInstalled(selectedModel) {
+        if !usesTinyASR && !modelManager.isModelInstalled(selectedModel) {
             isDownloadingModel = true
             do {
                 try await modelManager.downloadModel(selectedModel)
@@ -271,7 +355,7 @@ class AppState: ObservableObject {
         }
 
         // Pre-load the selected model into WhisperKit
-        if modelManager.isModelInstalled(selectedModel) {
+        if !usesTinyASR && modelManager.isModelInstalled(selectedModel) {
             let modelPath = modelManager.getModelPath(selectedModel)
             do {
                 try await whisperService.loadModel(selectedModel, modelPath: modelPath)
@@ -360,7 +444,7 @@ class AppState: ObservableObject {
     func startRecordingWithFeedback() async {
         do {
             guard canTranscribe else {
-                notificationService.showError("No transcription engine ready — download a model in Settings, or add your Sarvam API key.")
+                notificationService.showError("No transcription engine ready — download a language pack or model in Settings, or add your Sarvam API key.")
                 return
             }
             currentTranscription = ""
@@ -471,7 +555,7 @@ class AppState: ObservableObject {
             return
         }
         guard canTranscribe else {
-            notificationService.showError("No transcription engine is ready. Download a Whisper model or add your Sarvam API key in Settings.")
+            notificationService.showError("No transcription engine is ready. Download a TinyASR language pack or a Whisper model, or add your Sarvam API key, in Settings.")
             return
         }
 

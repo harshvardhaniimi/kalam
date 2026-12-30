@@ -4,6 +4,9 @@ import Foundation
 enum TranscriptionEngine: String, CaseIterable, Identifiable {
     /// On-device Whisper via WhisperKit. Private, works offline.
     case local
+    /// On-device TinyASR by Telegram. Private, works offline, and one 32 MB
+    /// language pack covers Hindi, English, and Hinglish.
+    case tinyASR = "tinyasr"
     /// Sarvam AI Saaras v3 cloud API — much stronger for Hindi/Hinglish
     /// (roughly half the WER of Whisper large-v3 on spontaneous Hindi).
     case sarvam
@@ -12,13 +15,15 @@ enum TranscriptionEngine: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .local:  return "Local Whisper (offline, private)"
-        case .sarvam: return "Sarvam AI (cloud, best for Hindi + English)"
+        case .local:   return "Local Whisper (offline, private)"
+        case .tinyASR: return "TinyASR by Telegram (offline, private, about 33 MB)"
+        case .sarvam:  return "Sarvam AI (cloud, best for Hindi + English)"
         }
     }
 }
 
-/// Output style for Sarvam transcription.
+/// How Hindi with English words in it is written. Sarvam and TinyASR can do
+/// both; Whisper chooses for itself.
 enum SarvamMode: String, CaseIterable, Identifiable {
     /// Native script output (Hindi in Devanagari, English in Latin).
     case transcribe

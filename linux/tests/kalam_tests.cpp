@@ -17,6 +17,7 @@
 #include "history.h"
 #include "inserter.h"
 #include "models.h"
+#include "packs.h"
 #include "sarvam.h"
 #include "secretstore.h"
 #include "theme.h"
@@ -206,6 +207,86 @@ private slots:
         QVERIFY(!models.isInstalled("base"));
     }
 
+    // MARK: TinyASR
+
+    void packsKnowTheirLanguages()
+    {
+        QTemporaryDir dir;
+        const Packs packs(dir.path());
+        QVERIFY(Packs::isKnown("hi-mr-ur"));
+        QVERIFY(!Packs::isKnown("nowhere"));
+        QCOMPARE(packs.packFor("auto"), QString("hi-mr-ur"));
+        QCOMPARE(packs.packFor("ur"), QString("hi-mr-ur"));
+        QCOMPARE(packs.packFor("fr"), QString("fr-de"));
+        QCOMPARE(packs.packFor("ca"), QString());
+        QVERIFY(!packs.covers("auto"));
+        QVERIFY(!packs.covers("ca"));
+
+        const QVariantMap first = packs.list().first().toMap();
+        QCOMPARE(first.value("name").toString(), QString("Hindi + Hinglish"));
+        QCOMPARE(first.value("size").toString(), QString("32 MB"));
+        QVERIFY(first.value("suggested").toBool());
+        QVERIFY(!first.value("installed").toBool());
+        QVERIFY(!packs.list().at(2).toMap().value("suggested").toBool());
+    }
+
+    void packsRefuseDamagedDownloads()
+    {
+        QTemporaryDir dir;
+        FakeSarvam hub;
+        // A sign-in page where the first file should be, then nothing at all.
+        hub.replies = {{200, "<html>Please sign in</html>"}, {404, "Not found"}};
+        Packs packs(dir.filePath("packs"), QUrl(hub.url().toString() + "/"));
+        QStringList failures;
+        connect(&packs, &Packs::downloadFailed, this, [&](const QString &id, const QString &message) {
+            QCOMPARE(id, QString("hi-mr-ur"));
+            failures.append(message);
+        });
+        packs.download("hi-mr-ur");
+        QCOMPARE(packs.downloading(), QString("hi-mr-ur"));
+        // One at a time.
+        packs.download("en-ru-uk");
+        QCOMPARE(packs.downloading(), QString("hi-mr-ur"));
+        QTRY_COMPARE_WITH_TIMEOUT(failures.size(), 1, 10000);
+        QVERIFY2(failures[0].contains("damaged"), qPrintable(failures[0]));
+        QVERIFY(hub.requests.first().startsWith("GET /speech-to-text/silero_vad.onnx.gz "));
+
+        packs.download("hi-mr-ur");
+        QTRY_COMPARE_WITH_TIMEOUT(failures.size(), 2, 10000);
+        QCOMPARE(packs.downloading(), QString());
+        QVERIFY(!packs.isInstalled("hi-mr-ur"));
+        QVERIFY(QDir(dir.filePath("packs")).isEmpty());
+    }
+
+    void packsDownloadFromTelegram()
+    {
+        if (qEnvironmentVariable("KALAM_FULL_TESTS") != "1")
+            QSKIP("Set KALAM_FULL_TESTS=1 to download a language pack");
+        QTemporaryDir dir;
+        Packs packs(dir.path());
+        QString failure;
+        int updates = 0;
+        connect(&packs, &Packs::changed, this, [&] { ++updates; });
+        connect(&packs, &Packs::downloadFailed, this, [&](const QString &, const QString &m) { failure = m; });
+        packs.download("hi-mr-ur");
+        QTRY_VERIFY_WITH_TIMEOUT(packs.downloading().isEmpty(), 300000);
+        QCOMPARE(failure, QString());
+        QVERIFY(updates > 10);
+        QVERIFY(packs.isInstalled("hi-mr-ur"));
+        QVERIFY(packs.covers("auto"));
+        QVERIFY(!packs.covers("en"));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files),
+                 QStringList({"hi-mr-ur.tzf", "silero_vad.onnx", "tinylid.bin"}));
+
+        // Cancelling leaves nothing half done, and the shared files stay.
+        packs.download("en-ru-uk");
+        packs.cancel();
+        QCOMPARE(packs.downloading(), QString());
+        QVERIFY(packs.remove("hi-mr-ur"));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList({"silero_vad.onnx", "tinylid.bin"}));
+        QCOMPARE(failure, QString());
+    }
+
     // MARK: Sarvam
 
     void sarvamSendsTheKeyAndJoinsChunks()
@@ -370,6 +451,76 @@ private slots:
         QCOMPARE(fake.requests.size(), 1);
     }
 
+    void backendOffersTinyAsrOnlyWithAPack()
+    {
+        QTemporaryDir dir;
+        {
+            Backend backend(options(dir));
+            backend.setEngine("tinyasr");
+            QCOMPARE(backend.engine(), QString("tinyasr"));
+            QVERIFY(!backend.canTranscribe());
+            QCOMPARE(backend.pack(), QString("hi-mr-ur"));
+            QVERIFY2(backend.notReadyMessage().contains("Hindi + Hinglish"), qPrintable(backend.notReadyMessage()));
+            backend.setLanguage("ca");
+            QVERIFY2(backend.notReadyMessage().contains("no pack"), qPrintable(backend.notReadyMessage()));
+            backend.setEngine("nonsense");
+            QCOMPARE(backend.engine(), QString("tinyasr"));
+        }
+        QCOMPARE(Backend(options(dir)).engine(), QString("tinyasr"));
+    }
+
+    void backendTranscribesWithTinyAsr()
+    {
+        QTemporaryDir dir;
+        if (!installPacks(dir))
+            QSKIP("Run tinyasr/test.sh first; it downloads the language packs");
+        Backend backend(options(dir));
+        backend.setEngine("tinyasr");
+        QVERIFY(backend.canTranscribe());
+        backend.addRule("device", "DEVICE");
+
+        QCOMPARE(transcribe(backend, "hinglish.wav"),
+                 QString("यह DEVICE को हवा में move करके खिलाड़ियों को action और movement control करने की अनुमति देगा."));
+        QCOMPARE(backend.historyCount(), 1);
+        // The same choice of script as for Sarvam.
+        backend.setSarvamMode("transcribe");
+        QVERIFY(transcribe(backend, "hinglish.wav").contains("डिवाइस"));
+        // Auto Detect picks the other pack for English.
+        QVERIFY(transcribe(backend, "english.wav").contains("police officers"));
+
+        // Silence is an error, never words or an empty paste.
+        write(dir.filePath("silence.wav"), Audio::makeWav(QVector<float>(16000 * 3, 0.0f)));
+        QString error;
+        backend.transcribeFile(dir.filePath("silence.wav"), Backend::Delivery::CommandLine,
+                               [&](const QString &, const QString &e) { error = e; });
+        QTRY_VERIFY_WITH_TIMEOUT(!error.isEmpty(), 60000);
+        QVERIFY2(error.contains("No speech"), qPrintable(error));
+        QCOMPARE(backend.historyCount(), 3);
+
+        // Quitting in the middle of a file doesn't wait for it.
+        backend.transcribeFile(clip("hinglish.wav"), Backend::Delivery::CommandLine);
+    }
+
+    void backendFallsBackToTinyAsrWhenSarvamFails()
+    {
+        QTemporaryDir dir;
+        if (!installPacks(dir))
+            QSKIP("Run tinyasr/test.sh first; it downloads the language packs");
+        FakeSarvam fake;
+        fake.replies = {{500, "boom"}};
+        auto opts = options(dir);
+        opts.sarvamEndpoint = fake.url();
+        Backend backend(opts);
+        QCOMPARE(backend.engine(), QString("sarvam"));
+        // No key is needed to start: the pack can do it.
+        QVERIFY(backend.canTranscribe());
+        QVERIFY(backend.saveSarvamKey("key"));
+        QVERIFY(transcribe(backend, "hinglish.wav").contains("movement control"));
+        QCOMPARE(fake.requests.size(), 1);
+        QVERIFY2(backend.lastError().contains("500") && backend.lastError().contains("TinyASR"),
+                 qPrintable(backend.lastError()));
+    }
+
     // MARK: theme and translator
 
     void themeFallsBack()
@@ -434,6 +585,8 @@ private slots:
         QByteArray code;
         for (const auto &name : QDir(source).entryList({"*.qml", "*.cpp", "*.h"}))
             code += read(source + "/" + name);
+        // The names of TinyASR's language packs.
+        code += read(QFINDTESTDATA("../../tinyasr/kalam/catalogue.c"));
         const QJsonDocument hindi = QJsonDocument::fromJson(read(source + "/i18n/hi.json"));
         QVERIFY(hindi.isObject());
         const QJsonObject strings = hindi.object();
@@ -446,6 +599,31 @@ private slots:
     }
 
 private:
+    static QString clip(const QString &name) { return QFINDTESTDATA("../../tinyasr/tests/" + name); }
+
+    // Puts the packs tinyasr/test.sh downloaded where the backend looks.
+    static bool installPacks(const QTemporaryDir &dir)
+    {
+        const QString source = QFINDTESTDATA("../../tinyasr/build/packs"), target = dir.filePath("data/models/tinyasr");
+        QDir().mkpath(target);
+        for (const auto &name : {"silero_vad.onnx", "tinylid.bin", "hi-mr-ur.tzf", "en-ru-uk.tzf"})
+            if (!QFile::exists(source + "/" + name) || !QFile::link(source + "/" + name, target + "/" + name))
+                return false;
+        return !QStandardPaths::findExecutable("ffmpeg").isEmpty();
+    }
+
+    static QString transcribe(Backend &backend, const QString &name)
+    {
+        QString text;
+        bool finished = false;
+        backend.transcribeFile(clip(name), Backend::Delivery::CommandLine, [&](const QString &t, const QString &e) {
+            text = e.isEmpty() ? t : "error: " + e;
+            finished = true;
+        });
+        [&] { QTRY_VERIFY_WITH_TIMEOUT(finished, 60000); }();
+        return text;
+    }
+
     // Temp directories for everything, and a fake secret-tool that keeps
     // the "keyring" in a file.
     static Backend::Options options(const QTemporaryDir &dir)

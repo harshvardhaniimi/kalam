@@ -38,11 +38,15 @@ Backend::Backend(const Options &options, QObject *parent)
       m_dictionaryPath(configDirectory(options) + "/dictionary.json"),
       m_secrets(options.secretTool),
       m_models(dataDirectory(options) + "/models"),
+      m_packs(dataDirectory(options) + "/models/tinyasr", options.packSource),
       m_history(dataDirectory(options) + "/history.json"),
+      m_tinyAsr(m_packs.directory()),
       m_sarvam(options.sarvamEndpoint.isEmpty() ? QUrl("https://api.sarvam.ai/speech-to-text") : options.sarvamEndpoint) {
-    // Sarvam is the default engine; Local Whisper is there for whoever
-    // wants it, and downloads a model only when asked to.
-    m_engine = m_settings.value("engine", "sarvam").toString() == "local" ? "local" : "sarvam";
+    // Sarvam is the default engine; TinyASR and Local Whisper are there for
+    // whoever wants them, and download only when asked to.
+    m_engine = m_settings.value("engine").toString();
+    if (m_engine != "local" && m_engine != "tinyasr")
+        m_engine = "sarvam";
     m_model = m_settings.value("model", "base").toString();
     if (!Models::isKnown(m_model))
         m_model = "base";
@@ -96,6 +100,14 @@ Backend::Backend(const Options &options, QObject *parent)
     connect(&m_models, &Models::downloadFailed, this, [this](const QString &id, const QString &message) {
         m_notifier.error(tr("Could not download the %1 model: %2").arg(id, message));
     });
+    connect(&m_packs, &Packs::changed, this, [this] {
+        emit packsChanged();
+        emit settingsChanged();
+    });
+    connect(&m_packs, &Packs::downloadFinished, this, &Backend::warm);
+    connect(&m_packs, &Packs::downloadFailed, this, [this](const QString &id, const QString &message) {
+        m_notifier.error(tr("Could not download the %1 language pack: %2").arg(Packs::name(id), message));
+    });
     connect(&m_history, &History::changed, this, [this] {
         ++m_historyRevision;
         emit historyChanged();
@@ -129,15 +141,27 @@ QString Backend::state() const {
     return recording() ? "recording" : m_processing ? "transcribing" : "idle";
 }
 
+bool Backend::whisperReady() const {
+    return m_models.isInstalled(m_model) && Whisper::available();
+}
+
 bool Backend::canTranscribe() const {
     return (m_engine == "sarvam" && !m_sarvamKey.isEmpty())
-           || (m_models.isInstalled(m_model) && Whisper::available());
+           || (m_engine != "local" && m_packs.covers(m_language))
+           || whisperReady();
 }
 
 // Why nothing can be transcribed yet, for the engine that is selected.
 QString Backend::notReadyMessage() const {
     if (m_engine == "sarvam")
         return tr("Add your Sarvam API key in Settings to start dictating.");
+    if (m_engine == "tinyasr") {
+        if (!m_packs.downloading().isEmpty())
+            return tr("The language pack is still downloading. Try again when it finishes.");
+        if (pack().isEmpty())
+            return tr("TinyASR has no pack for this language. Choose another language or engine in Settings.");
+        return tr("Download the %1 language pack in Settings to start dictating.").arg(Packs::name(pack()));
+    }
     if (!Whisper::available())
         return tr("whisper-server is not installed. Install the whisper-cpp package.");
     if (!m_models.downloading().isEmpty())
@@ -164,7 +188,7 @@ QVariantList Backend::languages() const {
 // MARK: settings
 
 void Backend::setEngine(const QString &engine) {
-    if (engine == m_engine || (engine != "local" && engine != "sarvam"))
+    if (engine == m_engine || (engine != "local" && engine != "sarvam" && engine != "tinyasr"))
         return;
     m_engine = engine;
     m_settings.setValue("engine", engine);
@@ -187,6 +211,9 @@ void Backend::setLanguage(const QString &language) {
     m_language = language;
     m_settings.setValue("language", language);
     emit settingsChanged();
+    // Another language can mean another pack.
+    emit packsChanged();
+    warm();
 }
 
 void Backend::setSarvamMode(const QString &mode) {
@@ -282,6 +309,20 @@ void Backend::removeModel(const QString &id) {
     m_models.remove(id);
 }
 
+void Backend::downloadPack(const QString &id) {
+    m_packs.download(id);
+}
+
+void Backend::cancelPackDownload() {
+    m_packs.cancel();
+}
+
+void Backend::removePack(const QString &id) {
+    m_tinyAsr.unload();
+    m_packs.remove(id);
+    warm();
+}
+
 // MARK: engines
 
 void Backend::prepare() {
@@ -290,16 +331,20 @@ void Backend::prepare() {
     warm();
 }
 
-// Keep the selected model loaded while Local Whisper is the engine, so a
-// dictation doesn't wait on a model load. Sarvam only needs it as a
-// fallback, which can load on demand.
+// Keep the chosen offline engine loaded, so a dictation doesn't wait on it,
+// and give back the other's memory. As a fallback an engine can load on
+// demand.
 void Backend::warm() {
     if (m_options.oneShot)
         return;
-    if (m_engine == "local" && m_models.isInstalled(m_model) && Whisper::available())
+    if (m_engine == "local" && whisperReady())
         m_whisper.load(m_models.path(m_model));
     else if (m_engine != "local")
         m_whisper.unload();
+    if (m_engine == "tinyasr" && m_packs.covers(m_language))
+        m_tinyAsr.load(m_language);
+    else if (m_engine != "tinyasr")
+        m_tinyAsr.unload();
 }
 
 // Whisper spells names better when it has seen them; the dictionary's
@@ -323,19 +368,41 @@ void Backend::performLocal(const QVector<float> &samples, Done done) {
                          });
 }
 
+void Backend::performTinyAsr(const QVector<float> &samples, Done done) {
+    m_tinyAsr.transcribe(samples, m_language, m_sarvamMode, [this, done](const QString &text, const QString &error) {
+        done(error.isEmpty() ? Dictionary::apply(text, m_rules) : QString(), error);
+    });
+}
+
 // Route through the selected engine. If Sarvam fails (offline, bad key, API
-// error) and a local model is installed, fall back to it so a network blip
-// never eats a recording.
+// error) and an offline engine is ready, fall back to it so a network blip
+// never eats a recording. TinyASR goes first: whoever has a language pack
+// downloaded it for this, and it handles Hinglish far better than the small
+// Whisper models.
 void Backend::perform(const QVector<float> &samples, Done done) {
-    if (m_engine != "sarvam") {
+    if (m_engine == "local") {
         performLocal(samples, std::move(done));
+        return;
+    }
+    if (m_engine == "tinyasr") {
+        if (m_packs.covers(m_language)) {
+            performTinyAsr(samples, std::move(done));
+        } else if (whisperReady()) {
+            m_notifier.error(tr("%1 Falling back to local Whisper.").arg(notReadyMessage()));
+            performLocal(samples, std::move(done));
+        } else {
+            done({}, notReadyMessage());
+        }
         return;
     }
     m_sarvam.transcribe(samples, m_sarvamKey, m_sarvamMode,
                         [this, samples, done](const QString &text, const QString &error) {
                             if (error.isEmpty()) {
                                 done(Dictionary::apply(text, m_rules), {});
-                            } else if (m_models.isInstalled(m_model) && Whisper::available()) {
+                            } else if (m_packs.covers(m_language)) {
+                                m_notifier.error(tr("%1 Falling back to TinyASR.").arg(error));
+                                performTinyAsr(samples, done);
+                            } else if (whisperReady()) {
                                 m_notifier.error(tr("%1 Falling back to local Whisper.").arg(error));
                                 performLocal(samples, done);
                             } else {

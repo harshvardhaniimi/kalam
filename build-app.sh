@@ -32,6 +32,9 @@ swift "${SCRIPT_DIR}/scripts/generate-icon.swift" "$RESOURCES_DIR"
 # Copy executable
 cp ".build/release/${EXECUTABLE_NAME}" "$MACOS_DIR/${EXECUTABLE_NAME}"
 
+# TinyASR is part of the executable; its licence travels with it
+cp "${SCRIPT_DIR}/tinyasr/upstream/LICENSE" "$RESOURCES_DIR/TinyASR-LICENSE.txt"
+
 # Create Info.plist
 cat > "$CONTENTS_DIR/Info.plist" << PLIST
 <?xml version="1.0" encoding="UTF-8"?>

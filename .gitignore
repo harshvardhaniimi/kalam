@@ -68,3 +68,6 @@ Sources/WhisperCpp/include/
 CLAUDE.md
 .claude/
 claude-code-apple-skills/
+
+# The lock file Cargo writes for TinyASR, which has no dependencies
+tinyasr/upstream/Cargo.lock

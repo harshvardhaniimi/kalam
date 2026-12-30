@@ -3,6 +3,11 @@ post_install() {
   echo "  omarchy-install-dictation-kalam"
 }
 
+post_upgrade() {
+  echo "Kalam is updated. To start using the new version, run:"
+  echo "  systemctl --user restart kalam"
+}
+
 pre_remove() {
   systemctl --global disable kalam.service 2>/dev/null || true
 }

@@ -8,8 +8,9 @@ class NotificationService: ObservableObject {
     private var notificationsAuthorized: Bool = false
 
     private init() {
-        // Check if we have a proper bundle (required for UNUserNotificationCenter)
-        if Bundle.main.bundleIdentifier != nil {
+        // UNUserNotificationCenter needs an app bundle, and crashes without
+        // one (a test runner has an identifier but no bundle)
+        if Bundle.main.bundleURL.pathExtension == "app" {
             checkAndRequestPermission()
         }
     }

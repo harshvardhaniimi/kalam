@@ -11,9 +11,11 @@
 #include "inserter.h"
 #include "models.h"
 #include "notifier.h"
+#include "packs.h"
 #include "recorder.h"
 #include "sarvam.h"
 #include "secretstore.h"
+#include "tinyasrengine.h"
 #include "whisper.h"
 
 class FilePicker;
@@ -47,6 +49,8 @@ class Backend : public QObject {
     Q_PROPERTY(bool launchAtLogin READ launchAtLogin WRITE setLaunchAtLogin NOTIFY settingsChanged)
     Q_PROPERTY(QVariantList dictionary READ dictionary NOTIFY dictionaryChanged)
     Q_PROPERTY(QVariantList models READ models NOTIFY modelsChanged)
+    Q_PROPERTY(QVariantList packs READ packs NOTIFY packsChanged)
+    Q_PROPERTY(QString pack READ pack NOTIFY packsChanged)
     Q_PROPERTY(QVariantList microphones READ microphones NOTIFY microphonesChanged)
     Q_PROPERTY(QVariantList languages READ languages CONSTANT)
     Q_PROPERTY(int historyRevision READ historyRevision NOTIFY historyChanged)
@@ -62,7 +66,7 @@ public:
         bool oneShot = false;
         // Tests keep everything in a temp directory and off the keyring.
         QString configDirectory, dataDirectory, secretTool;
-        QUrl sarvamEndpoint;
+        QUrl sarvamEndpoint, packSource;
     };
 
     explicit Backend(const Options &options, QObject *parent = nullptr);
@@ -101,6 +105,9 @@ public:
 
     QVariantList dictionary() const { return Dictionary::toVariant(m_rules); }
     QVariantList models() const { return m_models.list(); }
+    QVariantList packs() const { return m_packs.list(); }
+    // The TinyASR language pack that does or would do the chosen language.
+    QString pack() const { return m_packs.packFor(m_language); }
     QVariantList microphones() const { return m_recorder.devices(); }
     QVariantList languages() const;
     int historyRevision() const { return m_historyRevision; }
@@ -129,6 +136,9 @@ public:
     Q_INVOKABLE void downloadModel(const QString &id);
     Q_INVOKABLE void cancelDownload();
     Q_INVOKABLE void removeModel(const QString &id);
+    Q_INVOKABLE void downloadPack(const QString &id);
+    Q_INVOKABLE void cancelPackDownload();
+    Q_INVOKABLE void removePack(const QString &id);
 
     Q_INVOKABLE QVariantList history(const QString &query) const { return m_history.search(query); }
     Q_INVOKABLE void copyHistory(const QString &id);
@@ -151,6 +161,7 @@ signals:
     void settingsChanged();
     void dictionaryChanged();
     void modelsChanged();
+    void packsChanged();
     void microphonesChanged();
     void historyChanged();
     // Shown briefly in the window ("Copied").
@@ -161,6 +172,8 @@ private:
     void finishRecording(Delivery delivery);
     void perform(const QVector<float> &samples, Done done);
     void performLocal(const QVector<float> &samples, Done done);
+    void performTinyAsr(const QVector<float> &samples, Done done);
+    bool whisperReady() const;
     void deliver(const QString &text, const QString &error, double duration, const QString &sourceFile,
                  Delivery delivery, const Done &done);
     void fail(const QString &message);
@@ -175,8 +188,10 @@ private:
     SecretStore m_secrets;
     Recorder m_recorder;
     Models m_models;
+    Packs m_packs;
     History m_history;
     Whisper m_whisper;
+    TinyAsr m_tinyAsr;
     Sarvam m_sarvam;
     Inserter m_inserter;
     Notifier m_notifier;

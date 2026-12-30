@@ -24,7 +24,7 @@
 #include "translator.h"
 
 namespace {
-const char *version = "0.1.0";
+const char *version = "0.2.0";
 
 const char *usage =
     "Usage: kalam [command] [--json]\n"
@@ -159,7 +159,7 @@ int runInstance(int argc, char *argv[], bool showWindow, const QString &file) {
             reply["running"] = true;
             reply["state"] = backend.state();
             reply["engine"] = backend.engine();
-            reply["model"] = backend.model();
+            reply["model"] = backend.engine() == "tinyasr" ? backend.pack() : backend.model();
             reply["ready"] = backend.canTranscribe();
             // start and toggle report why nothing is recording.
             if ((name == "start" || name == "toggle") && !backend.lastError().isEmpty() && !backend.recording()

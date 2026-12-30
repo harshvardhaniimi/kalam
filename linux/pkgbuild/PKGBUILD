@@ -1,15 +1,15 @@
 pkgname=kalam
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Speech-to-text dictation for Hindi + English, private by default'
 arch=('x86_64' 'aarch64')
 url='https://github.com/harshvardhaniimi/kalam'
-license=('MIT')
+license=('MIT' 'Apache-2.0')
 depends=('qt6-base' 'qt6-declarative' 'qt6-multimedia' 'qt6-wayland' 'layer-shell-qt'
-         'xdg-desktop-portal' 'ffmpeg' 'wl-clipboard' 'wtype' 'libsecret' 'pipewire')
+         'xdg-desktop-portal' 'ffmpeg' 'wl-clipboard' 'wtype' 'libsecret' 'pipewire' 'zlib')
 optdepends=('whisper-cpp: Local Whisper engine and offline fallback'
             'sound-theme-freedesktop: sound cues')
-makedepends=('gcc' 'make')
+makedepends=('gcc' 'make' 'cargo')
 install=kalam.install
 source=()
 sha256sums=()
@@ -29,6 +29,7 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/kalam/omarchy-plugin" omarchy-plugin/manifest.json omarchy-plugin/Widget.qml
   install -Dm644 -t "$pkgdir/usr/share/kalam/omarchy-plugin/i18n" omarchy-plugin/i18n/*.json
   install -Dm644 ../LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 ../tinyasr/upstream/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE.tinyasr"
   install -Dm644 "$startdir/kalam.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/kalam.svg"
   install -Dm644 "$startdir/kalam.desktop" "$pkgdir/usr/share/applications/kalam.desktop"
 }

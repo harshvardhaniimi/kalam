@@ -20,6 +20,7 @@ let package = Package(
             name: "Kalam",
             dependencies: [
                 .product(name: "WhisperKit", package: "WhisperKit"),
+                "KalamTinyASR",
             ],
             path: "Sources/Kalam",
             linkerSettings: [
@@ -27,6 +28,24 @@ let package = Package(
                 .linkedFramework("AppKit"),
                 .linkedFramework("Carbon")
             ]
-        )
+        ),
+        // Telegram's TinyASR (tinyasr/README.md). The engine code is shared
+        // with the Linux app; the library under it is prebuilt from the
+        // source in tinyasr/upstream, so building Kalam takes no Rust.
+        .target(
+            name: "KalamTinyASR",
+            dependencies: ["CTinyASR"],
+            path: "tinyasr/kalam",
+            linkerSettings: [.linkedLibrary("z")]
+        ),
+        .binaryTarget(
+            name: "CTinyASR",
+            path: "tinyasr/macos/CTinyASR.xcframework"
+        ),
+        .testTarget(
+            name: "KalamTests",
+            dependencies: ["Kalam"],
+            path: "Tests/KalamTests"
+        ),
     ]
 )

@@ -26,7 +26,7 @@ struct SettingsView: View {
             Divider()
 
             ScrollView {
-                VStack(spacing: DesignSystem.Spacing.xl) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xl) {
                     // General section
                     generalSection
 
@@ -41,6 +41,11 @@ struct SettingsView: View {
 
                     // Engine section
                     engineSection
+
+                    Divider()
+
+                    // TinyASR language packs section
+                    TinyASRPackList(packManager: appState.packManager, appState: appState)
 
                     Divider()
 
@@ -148,31 +153,48 @@ struct SettingsView: View {
             .pickerStyle(.menu)
             .labelsHidden()
 
-            if appState.transcriptionEngine == .sarvam {
+            switch appState.transcriptionEngine {
+            case .sarvam:
                 VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
                     SecureField("Sarvam API key (dashboard.sarvam.ai)", text: $appState.sarvamAPIKey)
                         .textFieldStyle(.roundedBorder)
 
-                    Picker("Output style", selection: $appState.sarvamMode) {
-                        ForEach(SarvamMode.allCases) { mode in
-                            Text(mode.displayName).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.menu)
+                    outputStylePicker
 
-                    Text("Sarvam Saaras v3 is markedly more accurate for Hindi and Hinglish than Whisper. Audio is sent to Sarvam's servers; if the request fails, \(AppBrand.displayName) falls back to your local Whisper model automatically.")
+                    Text("Sarvam Saaras v3 is markedly more accurate for Hindi and Hinglish than Whisper. Audio is sent to Sarvam's servers; if the request fails, \(AppBrand.displayName) falls back to a TinyASR language pack or your local Whisper model automatically.")
                         .font(DesignSystem.Typography.caption)
                         .foregroundColor(DesignSystem.Colors.textSecondary)
                 }
                 .padding(DesignSystem.Spacing.sm)
                 .background(DesignSystem.Colors.accent.opacity(0.1))
                 .cornerRadius(DesignSystem.CornerRadius.sm)
-            } else {
+            case .tinyASR:
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+                    outputStylePicker
+
+                    Text("Telegram's speech recognition runs fully on-device. One small download covers Hindi, English, and Hinglish.")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(DesignSystem.Spacing.sm)
+                .background(DesignSystem.Colors.accent.opacity(0.1))
+                .cornerRadius(DesignSystem.CornerRadius.sm)
+            case .local:
                 Text("Local Whisper runs fully on-device. For Hindi + English, use the Large Turbo model — the smaller models are effectively English-only.")
                     .font(DesignSystem.Typography.caption)
                     .foregroundColor(DesignSystem.Colors.textSecondary)
             }
         }
+    }
+
+    private var outputStylePicker: some View {
+        Picker("Output style", selection: $appState.sarvamMode) {
+            ForEach(SarvamMode.allCases) { mode in
+                Text(mode.displayName).tag(mode)
+            }
+        }
+        .pickerStyle(.menu)
     }
 
     // MARK: - Model Section
@@ -237,6 +259,12 @@ struct SettingsView: View {
                 Text("Norwegian").tag("no")
                 Text("Greek").tag("el")
                 Text("Tamil").tag("ta")
+                Text("Telugu").tag("te")
+                Text("Kannada").tag("kn")
+                Text("Malayalam").tag("ml")
+                Text("Marathi").tag("mr")
+                Text("Gujarati").tag("gu")
+                Text("Punjabi").tag("pa")
                 Text("Urdu").tag("ur")
                 Text("Bengali").tag("bn")
                 Text("Catalan").tag("ca")
@@ -320,6 +348,14 @@ struct SettingsView: View {
 
     // MARK: - About Section
 
+    private var poweredBy: String {
+        switch appState.transcriptionEngine {
+        case .sarvam:  return "Sarvam AI Saaras v3 (cloud)"
+        case .tinyASR: return "TinyASR by Telegram (on-device)"
+        case .local:   return "OpenAI Whisper \(appState.selectedModel.displayName) (on-device)"
+        }
+    }
+
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
             HStack(alignment: .firstTextBaseline, spacing: DesignSystem.Spacing.sm) {
@@ -346,9 +382,7 @@ struct SettingsView: View {
                     Text("Powered by:")
                         .font(DesignSystem.Typography.callout)
                         .foregroundColor(DesignSystem.Colors.textSecondary)
-                    Text(appState.transcriptionEngine == .sarvam
-                         ? "Sarvam AI Saaras v3 (cloud)"
-                         : "OpenAI Whisper \(appState.selectedModel.displayName) (on-device)")
+                    Text(poweredBy)
                         .font(DesignSystem.Typography.callout)
                         .foregroundColor(DesignSystem.Colors.textPrimary)
                 }
@@ -372,9 +406,9 @@ struct SettingsView: View {
                 }
             }
 
-            Text(appState.transcriptionEngine == .local
-                 ? "All processing happens locally on your device. Your audio never leaves your computer."
-                 : "Sarvam engine selected: recorded audio is sent to Sarvam AI for transcription.")
+            Text(appState.transcriptionEngine == .sarvam
+                 ? "Sarvam engine selected: recorded audio is sent to Sarvam AI for transcription."
+                 : "All processing happens locally on your device. Your audio never leaves your computer.")
                 .font(DesignSystem.Typography.caption)
                 .foregroundColor(DesignSystem.Colors.textSecondary)
                 .padding(.top, DesignSystem.Spacing.xs)
@@ -449,6 +483,111 @@ struct ModelRow: View {
                 }
                 .buttonStyle(SecondaryButtonStyle())
                 .disabled(modelManager.isDownloading)
+            }
+        }
+        .padding(DesignSystem.Spacing.sm)
+        .background(Color.gray.opacity(0.05))
+        .cornerRadius(DesignSystem.CornerRadius.sm)
+    }
+}
+
+/// The language packs worth showing: the recommended ones, the ones in use,
+/// and the one the chosen language needs. The rest wait in a menu.
+struct TinyASRPackList: View {
+    @ObservedObject var packManager: TinyASRPackManager
+    @ObservedObject var appState: AppState
+
+    private var listedPacks: [TinyASRPack] {
+        TinyASRPack.all.filter(isListed)
+    }
+
+    private func isListed(_ pack: TinyASRPack) -> Bool {
+        TinyASRPack.suggested.contains { $0.id == pack.id }
+            || packManager.isInstalled(pack)
+            || packManager.downloadProgress[pack.id] != nil
+            || packManager.pack(for: appState.selectedLanguage)?.id == pack.id
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignSystem.Spacing.md) {
+            Text("TinyASR Language Packs")
+                .font(DesignSystem.Typography.headline)
+                .foregroundColor(DesignSystem.Colors.textPrimary)
+
+            Text("With Auto Detect, \(AppBrand.displayName) works out which of your packs a recording needs. Marathi and Urdu sound too much like Hindi for that, so choose them under Default Language.")
+                .font(DesignSystem.Typography.caption)
+                .foregroundColor(DesignSystem.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(spacing: DesignSystem.Spacing.sm) {
+                ForEach(listedPacks) { pack in
+                    TinyASRPackRow(pack: pack, packManager: packManager, appState: appState)
+                }
+            }
+
+            Menu("More Languages") {
+                ForEach(TinyASRPack.all.filter { !isListed($0) }) { pack in
+                    Button("\(pack.name) • \(pack.fileSize)") {
+                        Task { await appState.downloadPack(pack) }
+                    }
+                }
+            }
+            .fixedSize()
+            .disabled(packManager.isDownloading)
+        }
+    }
+}
+
+struct TinyASRPackRow: View {
+    let pack: TinyASRPack
+    @ObservedObject var packManager: TinyASRPackManager
+    @ObservedObject var appState: AppState
+
+    var body: some View {
+        HStack(spacing: DesignSystem.Spacing.md) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pack.name)
+                    .font(DesignSystem.Typography.callout)
+                    .foregroundColor(DesignSystem.Colors.textPrimary)
+
+                Text(pack.note.isEmpty ? pack.fileSize : "\(pack.note) • \(pack.fileSize)")
+                    .font(DesignSystem.Typography.caption)
+                    .foregroundColor(DesignSystem.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer()
+
+            if packManager.isInstalled(pack) {
+                HStack(spacing: DesignSystem.Spacing.xs) {
+                    Image(systemName: "checkmark.circle.fill")
+                    Text("Installed")
+                        .font(DesignSystem.Typography.caption)
+                }
+                .foregroundColor(DesignSystem.Colors.success)
+
+                Button(action: { appState.deletePack(pack) }) {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(IconButtonStyle())
+                .help("Delete language pack")
+                .accessibilityLabel("Delete the \(pack.name) language pack")
+            } else if let progress = packManager.downloadProgress[pack.id] {
+                HStack(spacing: DesignSystem.Spacing.sm) {
+                    ProgressView(value: progress)
+                        .frame(width: 80)
+                    Text("\(Int(progress * 100))%")
+                        .font(DesignSystem.Typography.caption)
+                        .foregroundColor(DesignSystem.Colors.textSecondary)
+                        .monospacedDigit()
+                }
+            } else {
+                Button("Download") {
+                    Task { await appState.downloadPack(pack) }
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .disabled(packManager.isDownloading)
+                .accessibilityLabel("Download the \(pack.name) language pack")
             }
         }
         .padding(DesignSystem.Spacing.sm)

@@ -57,6 +57,11 @@ Flickable {
                 onClicked: backend.engine = "sarvam"
             }
             RadioButton {
+                text: qsTr("TinyASR by Telegram (offline, private, about 33 MB)")
+                checked: backend.engine === "tinyasr"
+                onClicked: backend.engine = "tinyasr"
+            }
+            RadioButton {
                 text: qsTr("Local Whisper (offline, private)")
                 checked: backend.engine === "local"
                 onClicked: backend.engine = "local"
@@ -68,7 +73,27 @@ Flickable {
             }
             Hint {
                 visible: backend.engine === "sarvam"
-                text: qsTr("Audio is sent to Sarvam AI. If you also download a Whisper model, Kalam falls back to it when the network fails.")
+                text: qsTr("Audio is sent to Sarvam AI. If you also download a TinyASR language pack or a Whisper model, Kalam falls back to it when the network fails.")
+            }
+            Hint {
+                visible: backend.engine === "tinyasr"
+                text: qsTr("Telegram's speech recognition runs on this computer, and audio never leaves it. One small download covers Hindi, English, and Hinglish.")
+            }
+        }
+
+        // Sarvam and TinyASR both write Hinglish either way.
+        Section { text: qsTr("English words in Hindi"); visible: backend.engine !== "local" }
+        Card {
+            visible: backend.engine !== "local"
+            RadioButton {
+                text: qsTr("Code-mixed (natural Hinglish)")
+                checked: backend.sarvamMode === "codemix"
+                onClicked: backend.sarvamMode = "codemix"
+            }
+            RadioButton {
+                text: qsTr("Native script (Devanagari for Hindi)")
+                checked: backend.sarvamMode === "transcribe"
+                onClicked: backend.sarvamMode = "transcribe"
             }
         }
 
@@ -104,19 +129,90 @@ Flickable {
                       ? qsTr("Get a free key at dashboard.sarvam.ai. It is kept in your keyring, never in a plain file.")
                       : qsTr("secret-tool is not installed, so the key can't be saved. Set SARVAM_API_KEY instead.")
             }
-            RadioButton {
-                text: qsTr("Code-mixed (natural Hinglish)")
-                checked: backend.sarvamMode === "codemix"
-                onClicked: backend.sarvamMode = "codemix"
-            }
-            RadioButton {
-                text: qsTr("Native script (Devanagari for Hindi)")
-                checked: backend.sarvamMode === "transcribe"
-                onClicked: backend.sarvamMode = "transcribe"
-            }
         }
 
-        Section { text: qsTr("Speech models") }
+        Section { text: qsTr("TinyASR language packs") }
+        Card {
+            id: packs
+            // The suggested packs, the ones in use, and the one the chosen
+            // language needs. The rest wait in the menu below.
+            function listed(pack) {
+                return pack.suggested || pack.installed || pack.downloading || pack.id === backend.pack
+            }
+            Repeater {
+                model: backend.packs.filter(pack => packs.listed(pack))
+                delegate: ColumnLayout {
+                    id: pack
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 8
+                            spacing: 0
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                                text: pack.modelData.name + "  ·  " + pack.modelData.size
+                                font.pixelSize: 14
+                            }
+                            Hint { text: pack.modelData.note; visible: text !== "" }
+                        }
+                        KButton {
+                            flat: true
+                            visible: !pack.modelData.installed && !pack.modelData.downloading
+                            text: qsTr("Download")
+                            onClicked: backend.downloadPack(pack.modelData.id)
+                        }
+                        KButton {
+                            flat: true
+                            visible: pack.modelData.downloading
+                            text: qsTr("Cancel")
+                            onClicked: backend.cancelPackDownload()
+                        }
+                        KButton {
+                            flat: true
+                            visible: pack.modelData.installed
+                            text: qsTr("Delete")
+                            onClicked: backend.removePack(pack.modelData.id)
+                        }
+                    }
+                    ProgressBar {
+                        Layout.fillWidth: true
+                        visible: pack.modelData.downloading
+                        value: pack.modelData.progress
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 8
+                spacing: 8
+                ComboBox {
+                    id: morePacks
+                    Layout.fillWidth: true
+                    model: backend.packs.filter(pack => !packs.listed(pack))
+                    textRole: "name"
+                    valueRole: "id"
+                    displayText: currentIndex < 0 ? qsTr("More languages") : currentText
+                    currentIndex: -1
+                    onModelChanged: currentIndex = -1
+                }
+                KButton {
+                    flat: true
+                    text: qsTr("Download")
+                    enabled: morePacks.currentIndex >= 0
+                    onClicked: backend.downloadPack(morePacks.currentValue)
+                }
+            }
+            Hint { text: qsTr("With Auto Detect, Kalam works out which of your packs a recording needs. Marathi and Urdu sound too much like Hindi for that, so choose them under Language.") }
+        }
+
+        Section { text: qsTr("Whisper models") }
         Card {
             Repeater {
                 model: backend.models
@@ -169,7 +265,7 @@ Flickable {
                     }
                 }
             }
-            Hint { text: qsTr("Only needed for Local Whisper, or as an offline fallback for Sarvam. For Hindi, use Large Turbo.") }
+            Hint { text: qsTr("Only needed for Local Whisper, or as an offline fallback. For Hindi, use Large Turbo.") }
         }
 
         Section { text: qsTr("Language and microphone") }
@@ -187,7 +283,7 @@ Flickable {
                     onActivated: backend.language = currentValue
                 }
             }
-            Hint { text: qsTr("The language applies to Local Whisper. Sarvam detects Hindi and English by itself.") }
+            Hint { text: qsTr("The language applies to TinyASR and Local Whisper. Sarvam detects Hindi and English by itself.") }
             RowLayout {
                 Layout.fillWidth: true
                 Label { text: qsTr("Microphone"); Layout.fillWidth: true }

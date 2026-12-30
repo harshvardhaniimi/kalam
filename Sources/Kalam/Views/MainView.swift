@@ -316,19 +316,23 @@ struct MainView: View {
         switch appState.transcriptionEngine {
         case .sarvam:
             return "Sarvam Saaras"
+        case .tinyASR:
+            return "TinyASR"
         case .local:
             return "Whisper \(appState.selectedModel.displayName)"
         }
     }
 
     private var engineDetail: String {
+        let language = appState.selectedLanguage == "auto"
+            ? "auto"
+            : appState.selectedLanguage.uppercased()
         switch appState.transcriptionEngine {
         case .sarvam:
             return "Sarvam Saaras · \(appState.sarvamMode == .codemix ? "Hinglish" : "native script")"
+        case .tinyASR:
+            return "TinyASR · \(language)"
         case .local:
-            let language = appState.selectedLanguage == "auto"
-                ? "auto"
-                : appState.selectedLanguage.uppercased()
             return "Whisper \(appState.selectedModel.displayName) · \(language)"
         }
     }

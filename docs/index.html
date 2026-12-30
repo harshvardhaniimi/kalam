@@ -5,7 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖋️</text></svg>">
     <title>Kalam - Speech-to-Text for macOS and Linux, Hindi + English</title>
-    <meta name="description" content="A dictation app for macOS and Linux (Omarchy) built for Hindi + English. Sarvam AI for the best Hindi accuracy, on-device Whisper for fully private use.">
+    <meta name="description" content="A dictation app for macOS and Linux (Omarchy) built for Hindi + English. Telegram's TinyASR or Whisper on your own device for private use, or Sarvam AI for the best Hindi accuracy.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://harshvardhaniimi.github.io/kalam/">
+    <meta property="og:title" content="Telegram's 33 MB speech model now runs in Kalam">
+    <meta property="og:description" content="Offline dictation in Hindi, English, and Hinglish from a 32 MB download, for macOS and Linux. Free and open source.">
+    <meta property="og:image" content="https://harshvardhaniimi.github.io/kalam/assets/social/tinyasr.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Two squares drawn to scale: Whisper Large Turbo at 1.6 GB, and TinyASR's Hindi pack at 32 MB, about a fiftieth of the area">
+    <meta name="twitter:card" content="summary_large_image">
     <style>
         :root {
             --bg: #fafafa;
@@ -321,6 +330,187 @@
             }
         }
 
+        .hero-news {
+            margin: -16px 0 28px;
+            font-size: 1rem;
+            text-wrap: balance;
+        }
+
+        .hero-news a,
+        .news a {
+            color: inherit;
+            text-decoration-color: var(--accent);
+            text-decoration-thickness: 2px;
+            text-underline-offset: 3px;
+        }
+
+        .news {
+            margin-bottom: 64px;
+            padding: clamp(22px, 4vw, 44px);
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            scroll-margin-top: 20px;
+        }
+
+        .news h2 {
+            max-width: 24em;
+            font-size: clamp(1.45rem, 3.2vw, 2rem);
+            line-height: 1.25;
+            letter-spacing: -0.015em;
+            text-wrap: balance;
+        }
+
+        .news h2 span {
+            white-space: nowrap;
+        }
+
+        .news time {
+            display: block;
+            margin: 8px 0 28px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .news-body {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: clamp(28px, 5vw, 60px);
+        }
+
+        .news-body p + p,
+        .news-sample {
+            margin-top: 16px;
+        }
+
+        .news figcaption,
+        .news-note {
+            margin-top: 10px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .news-sample blockquote {
+            padding: 14px 18px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 1.12rem;
+            line-height: 1.7;
+        }
+
+        /* Both squares are drawn to scale by area: 31.8 MB is 1.96% of 1,624.6 MB,
+           so the small one's side is 14% of the large one's. */
+        .news-scale {
+            max-width: 340px;
+            width: 100%;
+            justify-self: end;
+        }
+
+        .scale {
+            position: relative;
+            aspect-ratio: 1;
+            padding: 16px 18px;
+            background: var(--code-bg);
+            background: color-mix(in srgb, var(--text) 11%, transparent);
+            border-radius: 4px;
+            line-height: 1.4;
+        }
+
+        .scale strong {
+            display: block;
+        }
+
+        .scale-small {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 14%;
+            height: 14%;
+            background: var(--accent);
+            border-radius: 0 4px 0 4px;
+        }
+
+        .scale-small-name {
+            position: absolute;
+            left: calc(14% + 12px);
+            bottom: 7%;
+            transform: translateY(50%);
+            line-height: 1.25;
+        }
+
+        .news h3 {
+            margin: 36px 0 4px;
+            font-size: 1.1rem;
+        }
+
+        .news > p,
+        .news-table {
+            max-width: 46rem;
+        }
+
+        .news-table {
+            overflow-x: auto;
+        }
+
+        .news table {
+            width: 100%;
+            margin-top: 14px;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        .news th,
+        .news td {
+            padding: 10px 0 10px 16px;
+            border-bottom: 1px solid var(--border);
+            text-align: right;
+            vertical-align: bottom;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .news th:first-child {
+            padding-left: 0;
+            text-align: left;
+        }
+
+        .news thead th {
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .news thead span {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.85em;
+            font-weight: 400;
+        }
+
+        .news tbody th {
+            font-weight: 400;
+        }
+
+        .news td:nth-child(2) {
+            font-weight: 700;
+        }
+
+        .news code {
+            padding: 2px 6px;
+            background: var(--code-bg);
+            border-radius: 5px;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+            font-size: 0.86em;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 760px) {
+            .news-body { grid-template-columns: 1fr; }
+            .news-scale { justify-self: start; }
+            .news table { font-size: 0.88rem; }
+            .news th, .news td { padding-left: 10px; }
+        }
+
         .how-it-works {
             text-align: center;
             margin-bottom: 64px;
@@ -513,6 +703,7 @@
                 <div class="icon">🖋️</div>
                 <h1>Kalam <span style="color: var(--accent); font-size: 0.6em; font-weight: 500;">कलम</span></h1>
                 <p class="tagline">Speech-to-text for macOS and Linux, built for Hindi + English.<br>Fast, free, and open source.</p>
+                <p class="hero-news">New: <a href="#tinyasr">Telegram's 33&nbsp;MB speech model runs in Kalam</a></p>
                 <div class="platform-switch" role="group" aria-label="Platform">
                     <button type="button" data-os-choice="mac" aria-pressed="true">macOS</button>
                     <button type="button" data-os-choice="linux" aria-pressed="false">Linux</button>
@@ -539,6 +730,54 @@
                 <figcaption>One shortcut away, from any app.</figcaption>
             </figure>
         </header>
+
+        <article class="news" id="tinyasr" aria-labelledby="tinyasr-title">
+            <h2 id="tinyasr-title">Telegram built a <span>speech-to-text</span> model that fits in 33&nbsp;MB. It now runs in Kalam.</h2>
+            <time datetime="2026-12-30">30 December 2026</time>
+            <div class="news-body">
+                <div>
+                    <p>In December, Telegram released TinyASR: speech recognition that runs entirely on your own device. Its language packs are 30 to 40&nbsp;MB each, about the size of a few photos. The English pack is 33&nbsp;MB, and the Hindi one is 32&nbsp;MB.</p>
+                    <p>That small Hindi pack also understands English and Hinglish, and it writes English words in English letters, the way people type them. Until now, offline Hindi in Kalam meant downloading a 1.6&nbsp;GB Whisper model.</p>
+                    <figure class="news-sample">
+                        <blockquote lang="hi">यह device को हवा में move करके खिलाड़ियों को action और movement control करने की अनुमति देगा.</blockquote>
+                        <figcaption>What Kalam wrote for a recorded sentence, on a computer with no network connection. Recording: <a href="https://huggingface.co/datasets/google/fleurs">FLEURS</a>, CC BY 4.0.</figcaption>
+                    </figure>
+                </div>
+                <figure class="news-scale">
+                    <div class="scale" role="img" aria-label="Two squares drawn to scale. Whisper Large Turbo is 1.6 GB. TinyASR's Hindi pack is 32 MB, about a fiftieth of the area.">
+                        <strong>Whisper Large Turbo</strong>1.6 GB
+                        <span class="scale-small"></span>
+                        <span class="scale-small-name"><strong>TinyASR, Hindi + Hinglish</strong>32 MB</span>
+                    </div>
+                    <figcaption>The two downloads for offline Hindi, drawn to scale.</figcaption>
+                </figure>
+            </div>
+
+            <h3>How good is it?</h3>
+            <p>Words it got wrong out of every 100, next to two Whisper models that Kalam offers. Lower is better.</p>
+            <div class="news-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Speech</th>
+                            <th scope="col">TinyASR <span>32-33 MB</span></th>
+                            <th scope="col">Whisper Base <span>142 MB</span></th>
+                            <th scope="col">Whisper Large Turbo <span>1.6 GB</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row">English</th><td>8</td><td>13</td><td>5</td></tr>
+                        <tr><th scope="row">Hindi</th><td>13</td><td>nearly all</td><td>33</td></tr>
+                        <tr><th scope="row">Hinglish</th><td>20</td><td>87</td><td>40</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="news-note">Each model heard the same 100 recordings of each kind: read sentences in English and Hindi, and spoken tutorials in Hinglish. Whisper often writes English words in Devanagari, which counts as wrong here; if either script counts as right, Large Turbo gets about 23 Hinglish words wrong and TinyASR 17. Sarvam AI's cloud engine was not part of this test. <a href="https://github.com/harshvardhaniimi/kalam/blob/main/tinyasr/README.md#how-accurate-it-is">Full results and method</a></p>
+
+            <h3>Try it</h3>
+            <p class="linux-only">Run <code>git pull &amp;&amp; linux/bin/install &amp;&amp; systemctl --user restart kalam</code> in your copy of Kalam. In Settings, choose <strong>TinyASR by Telegram</strong> and download the Hindi + Hinglish pack. New here? <a href="#install-linux">Install Kalam</a> first.</p>
+            <p class="mac-only">It comes with Kalam 2.7 for macOS. <span id="mac-soon">That version isn't out yet; to try it today, <a href="https://github.com/harshvardhaniimi/kalam#option-2-build-from-source">build Kalam from source</a>.</span> In Settings, choose <strong>TinyASR by Telegram</strong> and download the Hindi + Hinglish pack.</p>
+        </article>
 
         <div class="how-it-works">
             <h2 class="section-title">How It Works</h2>
@@ -609,14 +848,14 @@
             <div class="feature">
                 <div class="feature-icon">🇮🇳</div>
                 <h3>22 Indian Languages + English</h3>
-                <p>Optional Sarvam AI engine (Saaras v3) covers Hindi, Tamil, Telugu, Bengali, Marathi, and 17 more — including code-mixed Hinglish. Local Whisper Large Turbo covers offline use.</p>
+                <p>Optional Sarvam AI engine (Saaras v3) covers Hindi, Tamil, Telugu, Bengali, Marathi, and 17 more, including code-mixed Hinglish. Offline, TinyASR covers 12 of them in packs of 32 to 39 MB.</p>
             </div>
             <div class="feature">
                 <div class="feature-icon">🔒</div>
                 <h3 class="mac-only">Private by Default</h3>
                 <h3 class="linux-only">Private When You Want It</h3>
-                <p class="mac-only">The default local engine keeps your voice on your Mac. The cloud engine is opt-in and clearly labeled.</p>
-                <p class="linux-only">Choose Local Whisper and nothing leaves your machine. Sarvam AI is the default on Linux and is clearly labeled as cloud; your key lives in the keyring.</p>
+                <p class="mac-only">Local Whisper, the default, and TinyASR both keep your voice on your Mac. The cloud engine is opt-in and clearly labeled.</p>
+                <p class="linux-only">Choose TinyASR or Local Whisper and nothing leaves your machine. Sarvam AI is the default on Linux and is clearly labeled as cloud; your key lives in the keyring.</p>
             </div>
             <div class="feature">
                 <div class="feature-icon">⌨️</div>
@@ -644,13 +883,13 @@
 
         <section class="setup-section linux-only" id="first-setup-linux" aria-labelledby="setup-title-linux">
             <h2 class="section-title" id="setup-title-linux">Set Up Kalam Once</h2>
-            <p class="section-intro">Add your Sarvam key, then dictate from anywhere. Kalam sits in the Omarchy bar and shows what it is doing.</p>
+            <p class="section-intro">Add a Sarvam key or download a TinyASR language pack, then dictate from anywhere. Kalam sits in the Omarchy bar and shows what it is doing.</p>
             <div class="setup-grid">
                 <figure class="setup-card">
-                    <img src="assets/screenshots/linux/settings.png" alt="Kalam settings on Omarchy with Sarvam AI selected, a saved API key, the code-mixed mode, and the optional Whisper models" loading="lazy" width="1440" height="2000">
+                    <img src="assets/screenshots/linux/settings.png" alt="Kalam settings on Omarchy with Sarvam AI selected, TinyASR and Local Whisper below it, a saved API key, and the TinyASR language packs" loading="lazy" width="1440" height="2000">
                     <figcaption>
-                        <span class="step-number">1</span><strong>Add your Sarvam key</strong>
-                        <p>Sarvam AI is the default engine. Paste a free key from dashboard.sarvam.ai and pick code-mixed or native script. Whisper models are optional and download only when you ask.</p>
+                        <span class="step-number">1</span><strong>Choose your engine</strong>
+                        <p>Sarvam AI is the default engine; paste a free key from dashboard.sarvam.ai. To stay offline, choose TinyASR and download the 32 MB Hindi + Hinglish pack. Packs and Whisper models download only when you ask.</p>
                     </figcaption>
                 </figure>
                 <figure class="setup-card">
@@ -677,28 +916,28 @@
             <p class="section-intro">Choose how Kalam transcribes, keep a local fallback ready, and make the shortcut available whenever you need it.</p>
             <div class="setup-grid">
                 <figure class="setup-card">
-                    <img src="assets/screenshots/macos/kalam-transcription-engine.png" alt="Kalam settings with Sarvam AI selected as the transcription engine" loading="lazy" width="1288" height="1144">
+                    <img src="assets/screenshots/macos/kalam-transcription-engine.png" alt="Kalam settings with TinyASR by Telegram selected as the transcription engine" loading="lazy" width="1144" height="1144">
                     <figcaption>
                         <span class="step-number">1</span><strong>Choose your engine</strong>
-                        <p>Stay offline with local Whisper, or add a Sarvam API key for stronger Hindi and Hinglish transcription.</p>
+                        <p>Stay offline with TinyASR (new in version 2.7) or local Whisper, or add a Sarvam API key to use its cloud engine.</p>
                     </figcaption>
                 </figure>
                 <figure class="setup-card">
-                    <img src="assets/screenshots/macos/kalam-speech-models.png" alt="Kalam settings for downloading and selecting local Whisper models" loading="lazy" width="1288" height="1144">
+                    <img src="assets/screenshots/macos/kalam-language-packs.png" alt="Kalam settings with the Hindi + Hinglish language pack installed and the English pack ready to download" loading="lazy" width="1144" height="1144">
                     <figcaption>
-                        <span class="step-number">2</span><strong>Download a local model</strong>
-                        <p>Use Base for compact English dictation or Large Turbo for multilingual local use and cloud fallback.</p>
+                        <span class="step-number">2</span><strong>Download what it needs</strong>
+                        <p>TinyASR's Hindi + Hinglish pack is 32 MB and also steps in when Sarvam can't be reached. Whisper models are listed below the packs, from 75 MB to 3.1 GB.</p>
                     </figcaption>
                 </figure>
                 <figure class="setup-card">
-                    <img src="assets/screenshots/macos/kalam-settings-general.png" alt="Kalam general settings for launch at login and the global hotkey" loading="lazy" width="1288" height="1144">
+                    <img src="assets/screenshots/macos/kalam-settings-general.png" alt="Kalam general settings for launch at login and the global hotkey" loading="lazy" width="1144" height="1144">
                     <figcaption>
                         <span class="step-number">3</span><strong>Keep Kalam ready</strong>
                         <p>Start Kalam at login and leave the global hotkey enabled for dictation from any app.</p>
                     </figcaption>
                 </figure>
                 <figure class="setup-card">
-                    <img src="assets/screenshots/macos/kalam-personal-dictionary.png" alt="Kalam personal dictionary settings and app information" loading="lazy" width="1288" height="1144">
+                    <img src="assets/screenshots/macos/kalam-personal-dictionary.png" alt="Kalam personal dictionary settings and app information" loading="lazy" width="1144" height="1144">
                     <figcaption>
                         <span class="step-number">4</span><strong>Teach it your vocabulary</strong>
                         <p>Add names, acronyms, and specialist terms once so future transcripts use the right spelling.</p>
@@ -713,18 +952,19 @@
             <code class="code-block">git clone https://github.com/harshvardhaniimi/kalam.git &amp;&amp; cd kalam &amp;&amp; linux/bin/install</code>
             <p>Then make Kalam your dictation keys and add it to the bar:</p>
             <code class="code-block">omarchy-install-dictation-kalam</code>
-            <p class="note">Run <code>git pull</code> and <code>linux/bin/install</code> again to update. Your settings, key, and History are kept.</p>
+            <p class="note">To update, run <code>git pull &amp;&amp; linux/bin/install &amp;&amp; systemctl --user restart kalam</code> in the same folder. Your settings, key, language packs, and History are kept.</p>
         </div>
 
         <div class="permissions linux-only">
             <h2>What It Needs</h2>
             <ul>
                 <li><strong>Omarchy</strong> (Arch Linux with Hyprland) — the Linux version has only been tested on Omarchy<br>
-                    <span style="color: var(--text-secondary); font-size: 0.85rem;">The package pulls in Qt 6, wtype, wl-clipboard, and ffmpeg</span></li>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">The package pulls in Qt 6, wtype, wl-clipboard, and ffmpeg, and Rust to build TinyASR</span></li>
                 <li><strong>A Sarvam API key</strong> — free at <a href="https://dashboard.sarvam.ai">dashboard.sarvam.ai</a><br>
                     <span style="color: var(--text-secondary); font-size: 0.85rem;">Paste it in Settings; it is stored in your keyring</span></li>
-                <li><strong>whisper-cpp</strong> (optional) — only for the Local Whisper engine<br>
-                    <span style="color: var(--text-secondary); font-size: 0.85rem;">Also serves as an offline fallback when Sarvam can't be reached</span></li>
+                <li><strong>Or a TinyASR language pack</strong> — 32 MB for Hindi + Hinglish, downloaded in Settings<br>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">Works offline, and also serves as a fallback when Sarvam can't be reached</span></li>
+                <li><strong>whisper-cpp</strong> (optional) — only for the Local Whisper engine</li>
             </ul>
             <div class="info-box">
                 <strong>No permission prompts.</strong> Linux has no Accessibility or Microphone dialogs to click through; Kalam uses your default microphone, or the one you pick in Settings.
@@ -770,7 +1010,7 @@
                 <strong>Good news!</strong> The global hotkey (Cmd+Shift+Space) works without any special permissions, and you only grant Microphone/Accessibility once — grants persist across app updates.
             </div>
             <div class="info-box" style="margin-top: 12px;">
-                <strong>Dictating in Hindi?</strong> Get a free API key at <a href="https://dashboard.sarvam.ai">dashboard.sarvam.ai</a>, paste it in Settings → Transcription Engine, and pick Sarvam AI. Without a key, Kalam uses on-device Whisper — download the Large Turbo model for usable Hindi.
+                <strong>Dictating in Hindi?</strong> Get a free API key at <a href="https://dashboard.sarvam.ai">dashboard.sarvam.ai</a>, paste it in Settings → Transcription Engine, and pick Sarvam AI. To stay offline, pick TinyASR (version 2.7 or later) and download its Hindi + Hinglish pack, or use Whisper with the Large Turbo model.
             </div>
         </div>
 
@@ -793,9 +1033,24 @@
             <p style="margin-top: 8px;">
                 Open source on <a href="https://github.com/harshvardhaniimi/kalam">GitHub</a> &bull; MIT License
             </p>
+            <p style="margin-top: 8px;">
+                Not affiliated with Telegram, OpenAI, or Sarvam AI.
+            </p>
         </footer>
     </div>
     <script>
+        // Kalam 2.7 is the first Mac version with TinyASR. Once it is
+        // released, the note that it isn't out yet goes away by itself.
+        fetch('https://api.github.com/repos/harshvardhaniimi/kalam/releases/latest')
+            .then(function (response) { return response.json(); })
+            .then(function (release) {
+                var version = /^v?(\d+)\.(\d+)/.exec(release.tag_name);
+                if (version && (+version[1] > 2 || (+version[1] === 2 && +version[2] >= 7))) {
+                    document.getElementById('mac-soon').hidden = true;
+                }
+            })
+            .catch(function () {});
+
         // Show one platform's parts. The address (#linux or #macos) wins,
         // then the visitor's own system; macOS is the default.
         (function () {

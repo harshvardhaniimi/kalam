@@ -2,14 +2,20 @@
 
 Speech-to-text dictation built for Hindi + English (including code-mixed Hinglish), for macOS and Linux.
 Press a key in any app, speak, and the text appears at your cursor.
-Transcription runs on-device with OpenAI Whisper, or through Sarvam AI's cloud engine for the best Hindi accuracy available.
+Transcription runs on-device with Telegram's TinyASR or OpenAI Whisper, or through Sarvam AI's cloud engine for the best Hindi accuracy available.
+
+> **New: Telegram's 33 MB speech model runs in Kalam.**
+> [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) understands Hindi, English, and Hinglish offline from one 32 MB download.
+> The Whisper model that Kalam recommends for Hindi is 1.6 GB.
+> See [how it compares](tinyasr/README.md#how-accurate-it-is), or [what to pick](#engine--model-selection-guide).
 
 | Platform | App | Start here |
 | --- | --- | --- |
 | **macOS** 14+ (Apple Silicon) | Native Swift menu bar app, in the repository root | This README |
 | **Linux** ([Omarchy](https://omarchy.org): Arch + Hyprland) | Qt Quick app with an Omarchy bar widget, in [`linux/`](linux/) | [`linux/README.md`](linux/README.md) |
 
-Both apps share the same behaviour (engines, personal dictionary, history, export formats) but no code.
+Both apps share the same behaviour (engines, personal dictionary, history, export formats).
+They also share the TinyASR engine, in [`tinyasr/`](tinyasr/); the rest of their code is separate.
 The site at [harshvardhaniimi.github.io/kalam](https://harshvardhaniimi.github.io/kalam/) covers both.
 
 ### Linux at a glance
@@ -27,7 +33,7 @@ omarchy-install-dictation-kalam
 ```
 
 Then press `Alt + Space` to start and stop dictating, or hold `Alt + Right Alt` to talk.
-Sarvam AI is the default engine on Linux; Local Whisper is optional and downloads a model only when you ask.
+Sarvam AI is the default engine on Linux; TinyASR and Local Whisper are optional and download only when you ask.
 Everything else about the Linux app is in [`linux/README.md`](linux/README.md).
 
 The rest of this README describes the macOS app.
@@ -39,11 +45,14 @@ The rest of this README describes the macOS app.
 
 ## Features
 
-🔒 **Private by Default** - The local Whisper engine keeps everything on your Mac: no cloud, no telemetry, no subscriptions.
+🔒 **Private by Default** - The TinyASR and local Whisper engines keep everything on your Mac: no cloud, no telemetry, no subscriptions.
+
+🪶 **Offline Hinglish in 32 MB** - TinyASR, made by Telegram, runs entirely on your Mac and writes Hinglish the way people type it, with English words in English letters.
+Language packs for 74 languages are 30 to 40 MB each.
 
 🇮🇳 **Hindi + English, Properly** - Choose the Sarvam AI engine (Saaras v3) for the best Hindi/Hinglish accuracy — roughly half the word-error rate of Whisper large-v3 on spontaneous Hindi — with a code-mix mode that keeps Hinglish natural.
 Saaras v3 supports 22 Indian languages (Hindi, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, and more) plus Indian English, with automatic language detection.
-Needs a free API key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai); falls back to local Whisper automatically if the network fails.
+Needs a free API key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai); falls back to TinyASR or local Whisper automatically if the network fails.
 
 📖 **Personal Dictionary** - Teach it the words engines keep getting wrong (names, acronyms, course codes).
 Corrections are whole-word, case-insensitive, and apply to every transcript.
@@ -54,7 +63,7 @@ Corrections are whole-word, case-insensitive, and apply to every transcript.
 
 📁 **File Transcription** - Drag & drop audio files (MP3, WAV, M4A, etc.) for batch transcription.
 
-🌍 **Multi-language Support** - Transcribe in 50+ languages including English, Spanish, French, German, Chinese, Japanese, and more.
+🌍 **Multi-language Support** - Transcribe in 70+ languages including English, Spanish, French, German, Chinese, Japanese, and more.
 
 📊 **Multiple Model Sizes** - Choose from 5 model sizes (tiny to large) based on your needs and hardware capabilities.
 
@@ -119,7 +128,7 @@ Updates preserve your settings, downloaded models, and transcription History, an
 1. **Clone the repository:**
    ```bash
    git clone https://github.com/harshvardhaniimi/kalam.git
-   cd whisper-mac
+   cd kalam
    ```
 
 2. **Build the app:**
@@ -151,22 +160,24 @@ Or open `Package.swift` in Xcode and press ⌘+R.
 1. **Launch Kalam** — Look for the waveform icon in the menu bar.
 2. **Allow Microphone access** — macOS asks the first time you record.
 3. **Allow Accessibility access if you want auto-insert** — The hotkey and clipboard still work without it.
-4. **Choose an engine** — Use local Whisper for private, offline English dictation or add a Sarvam API key for Hindi and Hinglish.
-5. **Keep a local model ready** — The Base model is a compact English default; use Large Turbo for multilingual local transcription.
+4. **Choose an engine** — Use TinyASR for private, offline dictation in Hindi, English, or Hinglish, or add a Sarvam API key for the cloud engine.
+   Local Whisper is the default until you change it.
+5. **Download a language pack** — In Settings, download "Hindi + Hinglish" (32 MB) under TinyASR Language Packs.
+   It also takes over if Sarvam can't be reached.
 6. **Press `Cmd+Shift+Space` anywhere** — Tap to toggle or hold to talk.
 
 <table>
   <tr>
     <td width="50%" align="center"><strong>1. Choose your engine</strong></td>
-    <td width="50%" align="center"><strong>2. Download a local model</strong></td>
+    <td width="50%" align="center"><strong>2. Download a language pack</strong></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screenshots/macos/kalam-transcription-engine.png" alt="Kalam settings with Sarvam AI selected as the transcription engine" width="100%"></td>
-    <td><img src="docs/assets/screenshots/macos/kalam-speech-models.png" alt="Kalam speech model download and selection settings" width="100%"></td>
+    <td><img src="docs/assets/screenshots/macos/kalam-transcription-engine.png" alt="Kalam settings with TinyASR by Telegram selected as the transcription engine" width="100%"></td>
+    <td><img src="docs/assets/screenshots/macos/kalam-language-packs.png" alt="Kalam settings showing the Hindi + Hinglish language pack installed and the English pack ready to download" width="100%"></td>
   </tr>
   <tr>
-    <td valign="top">Sarvam is optional and sends recorded audio to its cloud service.</td>
-    <td valign="top">A downloaded Whisper model also provides automatic fallback if Sarvam is unavailable.</td>
+    <td valign="top">TinyASR and Whisper run on your Mac. Sarvam is optional and sends recorded audio to its cloud service.</td>
+    <td valign="top">A downloaded pack also takes over automatically if Sarvam is unavailable.</td>
   </tr>
 </table>
 
@@ -219,12 +230,25 @@ Additional formats can work whenever macOS AVFoundation can decode their audio c
 
 ## Engine & Model Selection Guide
 
-**Two engines** (Settings → Transcription Engine):
+**Three engines** (Settings → Transcription Engine):
 
 | Engine | Where it runs | Best for | Needs |
 |--------|---------------|----------|-------|
-| Local Whisper | On your Mac | Privacy, offline use, English | A downloaded model |
+| TinyASR (Telegram) | On your Mac | Private, offline Hindi, English, and Hinglish | A 32 MB language pack |
+| Local Whisper | On your Mac | Offline English at the highest accuracy, with a larger model | A model of 75 MB to 3.1 GB |
 | Sarvam AI (Saaras v3) | Cloud API | Hindi, Hinglish, code-mixed speech | Free API key from [dashboard.sarvam.ai](https://dashboard.sarvam.ai) |
+
+**TinyASR language packs** (Settings → TinyASR Language Packs):
+
+| Pack | Size | Best for |
+|------|------|----------|
+| Hindi + Hinglish | 32 MB | Hindi, Hinglish, and plain English. **Start here.** |
+| English | 33 MB | Dictating mostly in English; it is more accurate there than the Hindi pack |
+| 35 more | 30-40 MB | Other languages, from Arabic to Vietnamese |
+
+The first pack brings 6 MB of shared files with it.
+With Auto Detect, Kalam works out which of your packs a recording needs.
+Under Output style you choose how English words in Hindi are written: "मेरा laptop hang हो गया" or "मेरा लैपटॉप हैंग हो गया".
 
 **Local Whisper models** (Settings → Speech Models):
 
@@ -234,20 +258,20 @@ Additional formats can work whenever macOS AVFoundation can decode their audio c
 | Base        | 142 MB | ⚡⚡⚡   | General English use                              |
 | Small       | 466 MB | ⚡⚡    | Better English accuracy                          |
 | Medium      | 1.5 GB | ⚡     | High accuracy                                    |
-| Large Turbo | 1.6 GB | ⚡⚡    | **Hindi + English — the only usable local option for Hindi** |
+| Large Turbo | 1.6 GB | ⚡⚡    | Hindi + English, and the best Whisper model for Hindi |
 | Large       | 3.1 GB | ⚡     | Maximum accuracy, slowest                        |
 
-**Recommendation:** use Sarvam for Hindi/Hinglish dictation and Large Turbo as your local model.
-The tiny/base/small models are effectively English-only — their Hindi word-error rates are far too high for real use.
+**Recommendation:** use Sarvam for Hindi/Hinglish dictation when you are online and don't mind the cloud, and TinyASR when you want to stay offline.
+The tiny/base/small Whisper models are effectively English-only — their Hindi word-error rates are far too high for real use.
 
 ## System Requirements
 
 - **macOS 14.0 (Sonoma) or later** (for Linux, see [`linux/README.md`](linux/README.md))
 - **RAM:**
-  - 8 GB minimum (for tiny/base models)
+  - 8 GB minimum (for TinyASR and the tiny/base models)
   - 16 GB recommended (for small/medium models)
   - 32 GB for large model
-- **Storage:** 100 MB - 3 GB per model
+- **Storage:** 30-40 MB per TinyASR language pack, 75 MB - 3.1 GB per Whisper model
 - **Microphone** (for recording)
 
 **Performance Notes:**
@@ -259,7 +283,7 @@ The tiny/base/small models are effectively English-only — their Hindi word-err
 
 🔒 **Private by default, honest about the exception:**
 
-- ✅ With the **local Whisper engine** (default), all processing happens on your Mac — audio never leaves your device, no internet needed after the model download.
+- ✅ With the **local Whisper engine** (default) or **TinyASR**, all processing happens on your Mac — audio never leaves your device, no internet needed after the download.
 - ⚠️ With the optional **Sarvam AI engine**, recorded audio is sent to Sarvam's servers for transcription — that's the trade for the best Hindi accuracy. Switch engines any time in Settings.
 - ✅ No data collection or telemetry in the app itself.
 - ✅ Transcription history is stored locally only.
@@ -276,8 +300,8 @@ Models are downloaded once from Hugging Face and stored locally:
 - **Language**: Swift 5.9+
 - **UI Framework**: SwiftUI
 - **Audio**: AVFoundation
-- **ML Backend**: OpenAI Whisper via [WhisperKit](https://github.com/argmaxinc/WhisperKit) (CoreML)
-- **Acceleration**: Apple Neural Engine + CoreML on Apple Silicon
+- **ML Backends**: OpenAI Whisper via [WhisperKit](https://github.com/argmaxinc/WhisperKit) (CoreML), and [TinyASR](https://github.com/dkaraush/tinyasr) (Rust, on the CPU) through the engine in [`tinyasr/`](tinyasr/)
+- **Acceleration**: Apple Neural Engine + CoreML on Apple Silicon for Whisper
 
 **Design Philosophy:**
 - Native macOS design patterns
@@ -321,6 +345,7 @@ You can:
 - [x] Launch at login
 - [x] Live recording indicator with elapsed time
 - [x] Linux version for Omarchy ([`linux/`](linux/); tested only on Omarchy)
+- [x] TinyASR engine for offline Hindi/Hinglish in a 32 MB download
 - [ ] Streaming transcription (real-time results via Sarvam WebSocket)
 - [ ] Speaker diarization
 - [ ] Timestamp display
@@ -354,7 +379,7 @@ Contributions are welcome! Please feel free to submit pull requests or open issu
 
 **Sarvam engine errors:**
 - Check the API key in Settings (get one at dashboard.sarvam.ai) and your internet connection.
-- Kalam automatically falls back to the local Whisper model when Sarvam is unreachable, so download a local model as a safety net.
+- Kalam automatically falls back to an offline engine when Sarvam is unreachable, so download the Hindi + Hinglish language pack (or a Whisper model) as a safety net.
 
 **Model didn't auto-download on first launch:**
 - Check internet connection
@@ -362,7 +387,8 @@ Contributions are welcome! Please feel free to submit pull requests or open issu
 - Check ~/Library/Application Support/Kalam/models/
 
 **Poor transcription quality:**
-- Try a larger model (small or medium)
+- For Hindi or Hinglish offline, switch to TinyASR; the small Whisper models are English-only in practice
+- With Whisper, try a larger model (small or medium)
 - Ensure good audio quality (clear voice, minimal background noise)
 - Check microphone input levels
 - Speak clearly and avoid background noise
@@ -407,6 +433,7 @@ If you encounter any quirks or have suggestions for improvement, please don't he
 
 ## Credits
 
+- **TinyASR** - Telegram's small on-device speech recognition models and library: https://huggingface.co/TelegramMessenger/TinyASR
 - **OpenAI Whisper** - The incredible speech recognition model: https://github.com/openai/whisper
 - **WhisperKit** - Swift-native Whisper on Apple platforms: https://github.com/argmaxinc/WhisperKit
 - **Design inspiration** - Apple HIG, Claude.ai, classic Mac apps
@@ -415,7 +442,7 @@ If you encounter any quirks or have suggestions for improvement, please don't he
 
 MIT License - see LICENSE file for details.
 
-This project uses OpenAI's Whisper model, which is also licensed under MIT.
+This project uses OpenAI's Whisper model, which is also licensed under MIT, and Telegram's TinyASR, which is licensed under [Apache 2.0](tinyasr/upstream/LICENSE).
 
 ## Support
 
@@ -434,4 +461,4 @@ Created with [Claude Code](https://claude.ai/code) by **Dr. Harshvardhan**
 
 ---
 
-**Note**: This app is not affiliated with OpenAI or Anthropic. Whisper is an open-source model created by OpenAI.
+**Note**: This app is not affiliated with OpenAI, Telegram, or Anthropic. Whisper is an open-source model created by OpenAI, and TinyASR is one created by Telegram.
